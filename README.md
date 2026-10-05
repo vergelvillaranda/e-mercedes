@@ -40,5 +40,13 @@ The route returns 404 outside development and contains only labeled UI
 demonstration specimens. See [design-system conventions](docs/design-system.md)
 for semantic tokens, component usage, accessibility, and responsive patterns.
 
+## Application shell
+
+Visit `/dashboard` (or `/`, which redirects there) for the shared workspace.
+All modules are placeholders; authentication and authorization are not connected.
+Do not deploy real records into this unauthenticated shell.
+See [application-shell architecture](docs/application-shell.md) for navigation,
+routes, responsive behavior, and future integration boundaries.
+
 Feature, database, authentication, validation, and authorization directories
 should be introduced only when they contain working implementation.

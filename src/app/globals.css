@@ -200,6 +200,9 @@
 
 /* Retain compact desktop density and comfortable targets on touch devices. */
 @media (pointer: coarse) {
+  .sidebar-link {
+    min-height: 2.75rem;
+  }
   [data-slot="button"],
   [data-slot="input"],
   [data-slot="select-trigger"],
