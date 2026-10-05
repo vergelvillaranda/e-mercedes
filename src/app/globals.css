@@ -9,8 +9,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-bricolage-grotesque);
   --font-heading: var(--font-bricolage-grotesque);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -36,52 +37,87 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --text-page-title: clamp(1.5rem, 1.25rem + 1vw, 1.75rem);
+  --text-page-title--line-height: 1.2;
+  --text-section-title: 1.125rem;
+  --text-section-title--line-height: 1.3;
+  --text-card-title: 1rem;
+  --text-card-title--line-height: 1.5;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.6;
+  --text-table: 0.875rem;
+  --text-table--line-height: 1.5;
+  --text-helper: 0.8125rem;
+  --text-helper--line-height: 1.5;
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.75);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.75);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+  --background: #f5f7f6;
+  --foreground: #17211d;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #146b4a;
+  --primary-hover: #105a3e;
+  --primary-foreground: #ffffff;
+  --secondary: #edf1ef;
+  --secondary-foreground: var(--foreground);
+  --muted: #edf1ef;
+  /* Slightly deeper than the conceptual palette for text on muted surfaces. */
+  --muted-foreground: #5f6d66;
+  --accent: #e8f3ee;
+  --accent-foreground: #105a3e;
+  --destructive: #b42318;
+  --border: #dde5e1;
+  /* Controls need stronger boundaries than decorative surface borders. */
+  --input: #7a8b81;
+  --ring: var(--primary);
+  --info: #edf4fc;
+  --info-foreground: #245b91;
+  --success: var(--accent);
+  --success-foreground: var(--accent-foreground);
+  --warning: #fff4df;
+  /* Darker than the conceptual warning accent for readable small text. */
+  --warning-foreground: #80520b;
+  --danger: #fdefed;
+  --danger-foreground: var(--destructive);
+  --chart-1: var(--primary);
+  --chart-2: #1e8a61;
+  --chart-3: #245b91;
+  --chart-4: #b7791f;
+  --chart-5: var(--muted-foreground);
+  --radius: 0.5rem;
+  /* Reserved deep-surface tokens; these do not implement navigation. */
+  --sidebar: #0b2b22;
+  --sidebar-foreground: #e8f3ee;
+  --sidebar-primary: #071c16;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--primary);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #33594b;
+  --sidebar-ring: #b7dccb;
 }
 
 .dark {
@@ -123,9 +159,77 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-body text-foreground;
   }
   html {
     @apply font-sans;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+@utility type-page-title {
+  @apply text-page-title font-semibold tracking-tight;
+}
+
+@utility type-section-title {
+  @apply text-section-title font-semibold tracking-tight;
+}
+
+@utility type-card-title {
+  @apply text-card-title font-semibold;
+}
+
+@utility type-body {
+  @apply text-body font-normal;
+}
+
+@utility type-table {
+  @apply text-table;
+}
+
+@utility type-helper {
+  @apply text-helper text-muted-foreground;
+}
+
+@utility page-container {
+  @apply mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6;
+}
+
+/* Retain compact desktop density and comfortable targets on touch devices. */
+@media (pointer: coarse) {
+  [data-slot="button"],
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-slot="dropdown-menu-item"],
+  [data-slot="select-item"] {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"][class*="size-"],
+  .group\/calendar [data-slot="button"] {
+    min-width: 2.75rem;
+  }
+  [data-slot="select-trigger"] {
+    font-size: 1rem;
+  }
+  [data-slot="calendar"] {
+    --cell-size: min(2.75rem, calc((100vw - 2rem) / 7));
+  }
+  [data-slot="calendar"] [data-slot="button"] {
+    min-width: var(--cell-size);
+    min-height: var(--cell-size);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

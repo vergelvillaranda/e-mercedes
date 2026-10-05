@@ -7,10 +7,10 @@ export default function Home() {
         <p className="text-sm font-medium text-muted-foreground">
           Public Employment Service Office
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+        <h1 className="type-page-title mt-2">
           {appConfig.name}
         </h1>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+        <p className="type-helper mt-3">
           {appConfig.description}
         </p>
       </section>

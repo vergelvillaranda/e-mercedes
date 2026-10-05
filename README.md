@@ -33,5 +33,12 @@ npm run build
 - `src/config` — centralized application configuration
 - `src/lib` — framework-agnostic shared utilities
 
+## Design system
+
+Run `npm run dev` and visit `/design-system` for the component reference.
+The route returns 404 outside development and contains only labeled UI
+demonstration specimens. See [design-system conventions](docs/design-system.md)
+for semantic tokens, component usage, accessibility, and responsive patterns.
+
 Feature, database, authentication, validation, and authorization directories
 should be introduced only when they contain working implementation.
