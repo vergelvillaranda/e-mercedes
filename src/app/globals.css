@@ -512,6 +512,85 @@
 .workspace-topbar nav { overflow: hidden; }
 [data-slot="dialog-content"] { max-height: min(90dvh, calc(100dvh - 1.5rem)); }
 .record-form-actions { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+
+/* Opt-in TUPAD directory refinement. Dense record content keeps an opaque
+ * reading surface; frosting is limited to the surrounding static panels. */
+.tupad-management .type-page-title { font-size: clamp(1.35rem, 2.4vw, 1.875rem); letter-spacing: -0.035em; }
+.tupad-directory .records-toolbar input, .tupad-directory .records-toolbar select { min-height: 2.75rem; background-color: var(--card); }
+.tupad-directory-table { overflow: hidden; border-radius: 0.875rem; background-color: var(--card); }
+.tupad-directory-table [data-slot=table] { min-width: 58rem; }
+.tupad-directory-table [data-slot=table-head] { height: 3rem; white-space: nowrap; }
+.tupad-directory-table [data-slot=table-cell] { padding-top: 1rem; padding-bottom: 1rem; }
+.tupad-directory-table [data-slot=table-body] [data-slot=table-row]:hover { background-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.tupad-directory-table [data-slot=table-body] [data-slot=table-row]:focus-within { background-color: var(--accent); }
+.tupad-detail-drawer { background: var(--card); box-shadow: -12px 0 48px #4216201a; }
+.tupad-detail-drawer [data-slot=sheet-header] { gap: 0.625rem; background: linear-gradient(135deg, var(--card), var(--accent)); }
+.tupad-detail-drawer [data-slot=sheet-title] { font-size: 1.375rem; font-weight: 650; }
+.tupad-detail-drawer [aria-label="Record detail fields"] section + section { border-top: 1px solid var(--border); padding-top: 1.25rem; }
+.tupad-detail-drawer h3 { color: var(--primary); font-size: 0.875rem; }
+.tupad-entry-form { border-radius: 1.25rem; padding: 1.25rem; background: var(--card); }
+.tupad-entry-form [data-slot=dialog-header] { padding-right: 1.5rem; }
+.tupad-entry-form fieldset { border-radius: 0.875rem; border: 1px solid var(--border); padding: 1rem; }
+.tupad-entry-form legend { width: auto; margin-bottom: 0; padding: 0 0.375rem; border: 0; }
+.tupad-entry-form input, .tupad-entry-form select { min-height: 2.75rem; }
+.tupad-entry-form .record-form-actions { bottom: -1.25rem; padding-top: 0.875rem; padding-bottom: max(0.875rem, env(safe-area-inset-bottom)); }
+/* Opt-in guided TUPAD entry. Header/progress/footer never overlap the single
+ * independently scrolling form body. Inputs stay opaque for reliable contrast. */
+.tupad-create-drawer { height: 100dvh; max-height: 100dvh; border-color: var(--glass-border); background: var(--card); box-shadow: -20px 0 70px #4d283326; }
+@supports (backdrop-filter: blur(1px)) { .tupad-create-drawer { background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(16px); } }
+.record-wizard-header { padding: 1.5rem 3.5rem 1.25rem 1.5rem; border-bottom: 1px solid var(--border); background: linear-gradient(110deg, #bfd9dc40, #ffffff45 60%, #e3b8c124); }
+.record-wizard-header [data-slot=sheet-title] { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; }
+.record-wizard-header [data-slot=sheet-description] { margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.6; }
+.record-wizard-icon { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 16px; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 15%, transparent); }
+.record-wizard-progress { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--card) 75%, transparent); }
+.record-wizard-step { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 40px; border-radius: 10px; padding: 0.375rem; text-align: left; font-size: 12px; color: var(--muted-foreground); }
+.record-wizard-step:disabled { opacity: 0.7; cursor: not-allowed; }
+.record-wizard-step[aria-current=step] { background: color-mix(in srgb, var(--primary) 9%, var(--card)); color: var(--primary); font-weight: 650; }
+.record-wizard-step-number { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--muted); border: 1px solid var(--border); }
+.record-wizard-step[aria-current=step] .record-wizard-step-number { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.record-wizard-body { padding: 1.5rem; scrollbar-gutter: stable; scroll-padding-block: 1.5rem; }
+.record-wizard-body fieldset { min-width: 0; }
+.record-wizard-body legend { margin-bottom: 1rem; padding-bottom: 0.5rem; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+.record-wizard-body input, .record-wizard-body select { min-height: 46px; width: 100%; min-width: 0; font-size: 14px; background: var(--card); border-radius: 10px; }
+.record-wizard-body [aria-invalid=true] { border-color: var(--destructive); }
+.record-wizard-notice { display: flex; align-items: flex-start; gap: 0.625rem; margin: 0 0 1.5rem; padding: 0.875rem; border: 1px solid var(--border); border-radius: 12px; font-size: 12px; line-height: 1.6; color: var(--muted-foreground); background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.record-wizard-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid var(--border); padding: 1rem 1.5rem max(1rem, env(safe-area-inset-bottom)); background: var(--card); box-shadow: 0 -6px 18px #24485405; }
+.record-wizard-footer > button:first-child { margin-right: auto; }
+.record-wizard-footer button { min-height: 44px; }
+.record-wizard-review { display: grid; gap: 1rem; }
+.record-wizard-review section { border: 1px solid var(--border); border-radius: 16px; padding: 1rem; background: color-mix(in srgb, var(--card) 90%, transparent); }
+.record-wizard-review-intro { display: flex; align-items: flex-start; gap: 0.625rem; margin-bottom: 0.5rem; font-size: 0.8125rem; line-height: 1.6; color: var(--muted-foreground); }
+.record-wizard-review-disclaimer, .record-wizard-program-note p { width: 100%; font-size: 0.75rem; line-height: 1.7; color: var(--muted-foreground); }
+.record-wizard-program-note { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; padding: 0.875rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.record-wizard-duplicate { display: flex; gap: 0.75rem; border: 1px solid color-mix(in srgb, var(--warning-foreground) 25%, transparent); border-radius: 14px; padding: 1rem; background: var(--warning); color: var(--warning-foreground); font-size: 0.8125rem; line-height: 1.7; }
+.record-wizard-error-summary { margin-bottom: 1.25rem; border-left: 3px solid var(--destructive); border-radius: 10px; padding: 0.875rem; background: color-mix(in srgb, var(--destructive) 6%, var(--card)); color: var(--destructive); font-size: 0.8125rem; line-height: 1.6; }
+.record-wizard-error-summary ul { margin-top: 0.375rem; display: grid; gap: 0.25rem; }
+@media (max-width: 639px) {
+  .record-wizard-header { padding: 1rem 3.25rem 1rem 1rem; }
+  .record-wizard-header [data-slot=sheet-title] { font-size: 1.25rem; }
+  .record-wizard-icon { width: 40px; height: 40px; border-radius: 13px; }
+  .record-wizard-progress { padding: 0.875rem 1rem; }
+  .record-wizard-body { padding: 1rem; }
+  .record-wizard-body input, .record-wizard-body select { font-size: 16px; }
+  .record-wizard-footer { padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom)); }
+  .record-wizard-footer button { padding-inline: 0.75rem; font-size: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) { .record-wizard-progress-fill { transition: transform 180ms ease-out; } .record-wizard-step { transition: background-color 160ms ease, color 160ms ease; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) { .tupad-create-drawer { background: var(--card); backdrop-filter: none; } }
+@media (max-width: 639px) {
+  .tupad-primary-action { width: 100%; }
+  .tupad-primary-action > button { width: 100%; min-height: 2.75rem; }
+  .tupad-entry-form { padding: 1rem; max-width: calc(100% - 1rem); }
+  .tupad-directory-table > div:last-child { align-items: stretch; }
+  .tupad-directory-table > div:last-child > div { gap: 0.5rem; }
+  .tupad-directory-table nav { width: 100%; flex-wrap: wrap; justify-content: space-between; }
+  .tupad-directory-table nav > span { order: -1; width: 100%; text-align: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tupad-results { animation: tupad-filter-reveal 160ms ease-out; }
+  .tupad-directory .records-toolbar > div[id] { animation: tupad-filter-reveal 160ms ease-out; }
+  @keyframes tupad-filter-reveal { from { opacity: 0.7; } to { opacity: 1; } }
+}
 .policy-actions > [data-slot="button"] { max-width: 100%; height: auto; min-height: 2.25rem; white-space: normal; padding-block: 0.5rem; }
 @media (max-width: 639px) {
   .dashboard-workspace { --dashboard-gap: 0.625rem; }

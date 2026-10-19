@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, SlidersHorizontal, RotateCcw } from "lucide-react";
 import {
   useTable, tableFeatures, rowSortingFeature, rowPaginationFeature,
   createSortedRowModel, createPaginatedRowModel, sortFn_text,
@@ -36,6 +36,7 @@ type RecordsTableProps<T extends object> = {
   getRowId: (record: T) => string; searchValues: (record: T) => readonly string[];
   filter?: RecordFilter<T>; filters?: readonly RecordFilter<T>[]; state?: "ready" | "loading" | "error";
   onRetry?: () => void; emptyTitle?: string; emptyDescription?: string;
+  presentation?: "directory";
 };
 
 export function RecordsLoading({ label = "Loading records" }: { label?: string }) {
@@ -53,7 +54,7 @@ export function RecordsLoading({ label = "Loading records" }: { label?: string }
  */
 export function RecordsTable<T extends object>({ label, records, columns, getRowId, searchValues, filter, filters,
   state = "ready", onRetry, emptyTitle = "No records yet",
-  emptyDescription = "Records will appear here when available.",
+  emptyDescription = "Records will appear here when available.", presentation,
 }: RecordsTableProps<T>) {
   const [search, setSearch] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string,string>>({});
@@ -61,6 +62,9 @@ export function RecordsTable<T extends object>({ label, records, columns, getRow
   const [sorting, setSorting] = useState<SortingState>([]);
   const query = useDebouncedValue(search);
   const id = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const directory = presentation === "directory";
+  const hasFilters = Boolean(search || Object.values(filterValues).some(Boolean));
   const filtered = useMemo(() => filterRecords(records, query, searchValues,
     (record) => activeFilters.every(item=>!filterValues[item.label]||item.value(record)===filterValues[item.label])),
   [records, query, searchValues, activeFilters, filterValues]);
@@ -72,30 +76,36 @@ export function RecordsTable<T extends object>({ label, records, columns, getRow
       action={onRetry && <Button type="button" variant="outline" onClick={onRetry}>Try again</Button>} />
   </div>;
 
-  return <section aria-label={label} className="grid min-w-0 gap-4">
-    <div className="records-toolbar flex flex-col items-stretch gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-start">
-      <DebouncedSearch label={`Search ${label}`} value={search} onChange={setSearch} pending={search !== query} />
-      {activeFilters.map((item,index)=><div key={item.label} className="grid gap-2 sm:w-48">
+  return <section aria-label={label} className={`grid min-w-0 grid-cols-1 gap-4 ${directory ? "tupad-directory glass-surface rounded-2xl border p-3 sm:p-5" : ""}`}>
+    <div className={`records-toolbar flex min-w-0 flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-start ${directory ? "" : "rounded-xl border bg-card p-4"}`}>
+      <DebouncedSearch label={`Search ${label}`} displayLabel={directory ? "Search records" : undefined} hint={directory ? "Name, TUPAD ID, barangay or municipality." : undefined} value={search} onChange={setSearch} pending={search !== query} />
+      {directory && <Button type="button" variant="outline" className="sm:hidden" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} onClick={()=>setFiltersOpen(value=>!value)}><SlidersHorizontal aria-hidden="true" className="size-4"/>Filters{Object.values(filterValues).some(Boolean) ? " · Active" : ""}</Button>}
+      <div id={`${id}-filters`} className={directory ? `${filtersOpen ? "grid" : "hidden"} min-w-0 gap-3 sm:grid sm:flex-1 sm:grid-cols-2 xl:grid-cols-3` : "contents"}>
+      {activeFilters.map((item,index)=><div key={item.label} className={`grid min-w-0 gap-2 ${directory ? "" : "sm:w-48"}`}>
         <Label htmlFor={`${id}-filter-${index}`}>{item.label}</Label>
         <select id={`${id}-filter-${index}`} value={filterValues[item.label]??""} onChange={(event) => setFilterValues(previous=>({...previous,[item.label]:event.target.value}))}
-          className="h-9 min-h-11 rounded-lg border border-input bg-background px-3 text-sm sm:min-h-9">
+          className="h-9 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm sm:min-h-9">
           <option value="">All {item.label.toLowerCase()}</option>
           {item.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </div>)}
+      </div>
     </div>
+    {directory && <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm"><p className="text-muted-foreground"><strong className="font-semibold text-foreground tabular-nums">{filtered.length}</strong> {filtered.length === 1 ? "result" : "results"} · temporary workspace</p><Button type="button" variant="ghost" disabled={!hasFilters} onClick={()=>{setSearch("");setFilterValues({});}}><RotateCcw aria-hidden="true" className="size-3.5"/>Clear Filters</Button></div>}
+    {directory && <p className="text-xs leading-relaxed text-muted-foreground sm:hidden">Scroll the table horizontally to view all fields and record actions.</p>}
     {/* Search/filter changes reset pagination without replacing the focused toolbar. */}
     <RecordsTableView key={JSON.stringify([query, activeFilters.map(item=>filterValues[item.label]??"")])} label={label} records={filtered}
       columns={columns} getRowId={getRowId} sorting={sorting} onSortingChange={setSorting}
-      searching={Boolean(query || Object.values(filterValues).some(Boolean))} emptyTitle={emptyTitle} emptyDescription={emptyDescription} />
+      searching={Boolean(query || Object.values(filterValues).some(Boolean))} emptyTitle={emptyTitle} emptyDescription={emptyDescription} presentation={presentation} />
   </section>;
 }
 
 function RecordsTableView<T extends object>({ label, records, columns, getRowId, sorting, onSortingChange,
-  searching, emptyTitle, emptyDescription,
+  searching, emptyTitle, emptyDescription, presentation,
 }: Pick<RecordsTableProps<T>, "label" | "records" | "columns" | "getRowId"> & {
   sorting: SortingState; onSortingChange: (sorting: SortingState) => void;
   searching: boolean; emptyTitle: string; emptyDescription: string;
+  presentation?: "directory";
 }) {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const pageIndex = Math.min(pagination.pageIndex, Math.max(0, Math.ceil(records.length / pagination.pageSize) - 1));
@@ -112,7 +122,7 @@ function RecordsTableView<T extends object>({ label, records, columns, getRowId,
     },
   });
   const pageCount = Math.max(1, table.getPageCount());
-  return <TableSurface label={`${label} table; scroll horizontally for more columns`} footer={<>
+  const surface = <TableSurface label={`${label} table; scroll horizontally for more columns`} className={presentation === "directory" ? "tupad-directory-table" : undefined} footer={<>
     <p role="status" aria-live="polite" aria-atomic="true" className="type-helper">
       {records.length ? `${pageIndex * pagination.pageSize + 1}–${Math.min((pageIndex + 1) * pagination.pageSize, records.length)} of ${records.length} records` : "0 records"}
     </p>
@@ -153,4 +163,7 @@ function RecordsTableView<T extends object>({ label, records, columns, getRowId,
     {!records.length && <FeedbackState title={searching ? "No matching records" : emptyTitle}
       description={searching ? "Try a different search or clear the filters." : emptyDescription} />}
   </TableSurface>;
+  // Do not translate an interactive table: moving anchors can destabilize
+  // action menus and keyboard interactions during scroll-into-view.
+  return presentation === "directory" ? <div className="tupad-results min-w-0">{surface}</div> : surface;
 }

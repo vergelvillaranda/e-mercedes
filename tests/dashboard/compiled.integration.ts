@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { chromium, expect } from "@playwright/test";
@@ -14,9 +14,20 @@ import { runGlassAcceptance } from "../ui/glass-acceptance";
 import { runReferenceAcceptance } from "../ui/reference-acceptance";
 import { runSettingsAcceptance } from "../ui/settings-acceptance";
 import { profileSidebar } from "../ui/sidebar-performance";
+import { runTupadImportAcceptance } from "../ui/tupad-import-acceptance";
+import { checkOperatorSources } from "../tupad-import/source-check";
+import { runTupadManagementAcceptance } from "../ui/tupad-management-acceptance";
+import { runTupadWizardAcceptance } from "../ui/tupad-wizard-acceptance";
 
 const fixture = path.resolve("tests/tupad-persistence/next-fixture"), origin = "http://127.0.0.1:4330";
 let child: ChildProcess | undefined;
+async function captureSyntheticImport(page:import("@playwright/test").Page){
+  const names=await page.getByRole("table").locator("tbody tr td:first-child").allTextContents();
+  assert.ok(names.length>0&&names.every(name=>name.startsWith("Fictional")),"SYNTHETIC_ONLY_SCREENSHOT_GATE");
+  mkdirSync(".r03-artifacts/tupad-import",{recursive:true});
+  await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:".r03-artifacts/tupad-import/desktop-synthetic.png",animations:"disabled"});
+  await page.setViewportSize({width:390,height:900});await page.screenshot({path:".r03-artifacts/tupad-import/mobile-synthetic.png",animations:"disabled"});
+}
 async function stop() {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   const ended = once(child, "exit"); child.kill("SIGTERM");
@@ -25,7 +36,7 @@ async function stop() {
 }
 async function main() {
   const invocation = process.argv.slice(2).join(" ");
-  assert.ok(["--isolated-dashboard", "--isolated-dashboard --glass-only", "--isolated-dashboard --reference-only", "--isolated-dashboard --settings-only", "--isolated-dashboard --sidebar-profile"].includes(invocation));
+  assert.ok(["--isolated-dashboard", "--isolated-dashboard --glass-only", "--isolated-dashboard --reference-only", "--isolated-dashboard --settings-only", "--isolated-dashboard --sidebar-profile", "--isolated-dashboard --tupad-import-only", "--isolated-dashboard --tupad-management-only", "--isolated-dashboard --tupad-forms-only", "--isolated-dashboard --operator-source-preview-only"].includes(invocation));
   assert.equal(path.resolve("."), "/home/vergelvillaranda/e-peso-mercedes");
   assert.ok(!readdirSync(fixture).some(name => /^\.env(?:\.|$)/.test(name)));
   const sourceFingerprint=presentationFingerprint(path.resolve("."));
@@ -65,6 +76,31 @@ async function main() {
     async function scenario(name: string, run: () => Promise<void>) {
       try { await run(); passed++; process.stdout.write(JSON.stringify({ scenario: name, result: "passed" }) + "\n"); }
       catch { failures.push(name); process.stdout.write(JSON.stringify({ scenario: name, result: "failed" }) + "\n"); }
+    }
+    if(invocation.endsWith(" --operator-source-preview-only")){
+      await checkOperatorSources(page,origin);assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);
+      process.stdout.write(JSON.stringify({operatorPreviewChecks:3,accepted:false,databaseAccess:false,hostedRequests:false,artifactsCreated:false})+"\n");return;
+    }
+    if(invocation.endsWith(" --tupad-forms-only")){
+      await runTupadWizardAcceptance(page,origin,scenario);
+      await scenario("wizard compiled pages have no runtime exceptions or external requests",async()=>{assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);});
+      process.stdout.write(JSON.stringify({compiledTupadWizard:true,authentication:"mocked",databaseAccess:false,hostedAccess:false,passed,failed:failures.length})+"\n");
+      if(failures.length)process.exitCode=1;return;
+    }
+    if(invocation.endsWith(" --tupad-management-only")){
+      await runTupadManagementAcceptance(page,origin,scenario);
+      await scenario("T3 compiled pages have no runtime exceptions or external requests",async()=>{assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);});
+      process.stdout.write(JSON.stringify({compiledTupadManagement:true,authentication:"mocked",databaseAccess:false,hostedAccess:false,passed,failed:failures.length})+"\n");
+      if(failures.length)process.exitCode=1;return;
+    }
+    if(invocation.endsWith(" --tupad-import-only")){
+      await runTupadImportAcceptance(page,origin,scenario);
+      // This branch has only generated fictional inputs. Operator-source mode
+      // returns above and can never reach these screenshot calls.
+      await captureSyntheticImport(page);
+      await scenario("compiled TUPAD import has no runtime errors or external requests",async()=>{assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);});
+      process.stdout.write(JSON.stringify({compiledTupadImport:true,authentication:"mocked",databaseAccess:false,liveSupabaseAccess:false,passed,failed:failures.length})+"\n");
+      if(failures.length)process.exitCode=1;return;
     }
     if (invocation.endsWith(" --sidebar-profile")) {
       await profileSidebar(page,origin);
@@ -435,6 +471,8 @@ async function main() {
     await runGlassAcceptance(page, origin, scenario);
     await runReferenceAcceptance(page, origin, scenario);
     await runSettingsAcceptance(page, origin, scenario);
+    await runTupadImportAcceptance(page,origin,scenario);
+    await captureSyntheticImport(page);
     await scenario("compiled visual acceptance has no runtime exceptions or external requests", async () => { assert.deepEqual(runtimeErrors, []); assert.deepEqual(external, []); });
     process.stdout.write(JSON.stringify({ compiledPresentation: true, authentication: "mocked", databaseAccess: false, liveSupabaseAccess: false, passed, failed: failures.length }) + "\n");
     if (failures.length) process.exitCode = 1;

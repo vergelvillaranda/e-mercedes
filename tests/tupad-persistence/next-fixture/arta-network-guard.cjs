@@ -7,7 +7,9 @@ if (process.env.ARTA_ACTION_FIXTURE !== "isolated-only" ||
 }
 const net = require("node:net");
 const state = { blocked: 0 };
-const socketPath = "/tmp/e-peso-lp-socket.H50yECIx/s/.s.PGSQL.5432";
+const t3Socket=process.env.TUPAD_T3_SOCKET;
+if(t3Socket&&(!/^\/tmp\/e-peso-t3\.[A-Za-z0-9]+\/socket$/.test(t3Socket)||process.env.TUPAD_ACTION_FIXTURE!=="isolated-only"))throw new Error("T3_ISOLATED_SOCKET_REFUSED");
+const socketPath = t3Socket?t3Socket+"/.s.PGSQL.5432":"/tmp/e-peso-lp-socket.H50yECIx/s/.s.PGSQL.5432";
 function refuse(category) { state.blocked++; throw new Error(`ARTA_ISOLATED_EGRESS_REFUSED_${category}`); }
 const originalConnect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function (...args) {

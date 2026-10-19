@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/page-header";
+import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { RecordsTable, type RecordColumn, type RecordFilter } from "@/components/records/data-table";
 import { TUPAD_STATUSES, tupadSearchValues, type TupadDemoRecord } from "./demo-records";
@@ -48,6 +49,7 @@ export function TupadWorkspace({ records: initialRecords, capabilities }: { reco
   const selected = records.find(record => record.id === editing);
   return <div ref={workspace}>
     <PageHeader title="TUPAD Applicants" description="Browse beneficiary records by location, batch and status." />
+    <nav aria-label="TUPAD management views" className="mb-5 flex flex-wrap gap-4 text-sm text-primary underline underline-offset-4"><Link href="/programs/tupad/beneficiaries">Beneficiaries</Link><Link href="/programs/tupad/applicants">Applicants</Link></nav>
     <aside aria-label="Demonstration data notice" className="mb-6 rounded-lg border border-primary/20 bg-accent p-4">
       <p className="font-medium text-accent-foreground">Demonstration data only · Temporary workspace</p>
       <p className="mt-1 text-sm text-accent-foreground">These {records.length} fictional records are not real government records. Nothing here is loaded from or saved to the live database.</p>

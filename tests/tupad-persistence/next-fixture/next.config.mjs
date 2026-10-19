@@ -22,7 +22,14 @@ const config = {
       "@/lib/auth/server$":path.join(here,"mock-auth.ts"),
       "@":path.join(root,"src"),
     };
-    config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^(?:\.\/action-runtime|@\/lib\/auth\/server)$/,resource=>{
+    config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^(?:\.\/action-runtime|\.\.\/persistence\/action-runtime|@\/lib\/auth\/server|@\/features\/tupad\/management\/capabilities-server)$/,resource=>{
+      // Next's TS-path resolver can precede resolve.alias. Replace only these
+      // actual presentation entry boundaries explicitly; never production code.
+      const tupadPages=path.join(root,"src/app/(workspace)/programs/tupad");
+      const fixtureTupad=path.join(here,"app/programs/tupad");
+      if(resource.request==="@/features/tupad/management/capabilities-server"&&resource.context===tupadPages)resource.request=path.join(here,"management-capabilities.ts");
+      if(resource.request==="@/lib/auth/server"&&(resource.context===tupadPages||resource.context.startsWith(tupadPages+path.sep)||resource.context===fixtureTupad||resource.context.startsWith(fixtureTupad+path.sep)))resource.request=path.join(here,"mock-auth.ts");
+      if(resource.context===path.join(root,"src/features/tupad/management"))resource.request=path.join(here,resource.request==="../persistence/action-runtime"?"management-runtime.ts":"mock-auth.ts");
       if(resource.context===path.join(root,"src/features/tupad/persistence"))resource.request=path.join(here,resource.request==="./action-runtime"?"runtime.ts":"mock-auth.ts");
       if(resource.context===path.join(root,"src/features/spes/persistence"))resource.request=path.join(here,resource.request==="./action-runtime"?"spes-runtime.ts":"spes-mock-auth.ts");
       if(resource.context===path.join(root,"src/features/livelihood/persistence"))resource.request=path.join(here,resource.request==="./action-runtime"?"livelihood-runtime.ts":"livelihood-mock-auth.ts");

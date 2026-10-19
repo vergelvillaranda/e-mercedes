@@ -92,7 +92,11 @@ test("all navigation routes use canonical rules; every program has a scope", () 
     assert.equal(item.requiredPermission, protectedRoutes[item.href]?.permission);
     assert.ok(PERMISSION_KEYS.includes(protectedRoutes[item.href].permission));
   }
-  assert.deepEqual(Object.values(protectedRoutes).flatMap((rule) => rule.program ? [rule.program] : []).sort(), [...PROGRAM_KEYS].sort());
+  const scopes=Object.values(protectedRoutes).flatMap((rule) => rule.program ? [rule.program] : []);
+  assert.deepEqual([...new Set(scopes)].sort(), [...PROGRAM_KEYS].sort());
+  assert.equal(scopes.filter(program=>program==="TUPAD").length,3);
+  for(const program of PROGRAM_KEYS)assert.equal(scopes.filter(scope=>scope===program).length,program==="TUPAD"?3:1);
+  for(const destination of ["beneficiaries","applicants"])assert.deepEqual(protectedRoutes[`/programs/tupad/${destination}`],{permission:"tupad.view",program:"TUPAD"});
 });
 test("every protected page retains its leaf authorization boundary", () => {
   const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -126,6 +130,10 @@ test("every protected page retains its leaf authorization boundary", () => {
     } else if (page === "src/app/(workspace)/programs/tupad/page.tsx") {
       assert.match(source, /await requirePageAccess\("\/programs\/tupad"\)/);
       assert.ok(source.indexOf("await requirePageAccess") < source.indexOf("return <TupadWorkspace"));
+    } else if (/\/programs\/tupad\/(beneficiaries|applicants)\/page.tsx$/.test(page)) {
+      const destination=page.includes("/beneficiaries/")?"beneficiaries":"applicants";
+      assert.ok(source.includes(`await requirePageAccess("/programs/tupad/${destination}")`));
+      assert.ok(source.indexOf("await requirePageAccess")<source.indexOf("return <TupadManagementWorkspace"));
     } else if (page === "src/app/(workspace)/programs/spes/page.tsx") {
       assert.match(source, /await requirePageAccess\("\/programs\/spes"\)/);
       assert.ok(source.indexOf("await requirePageAccess") < source.indexOf("return <SpesWorkspace"));

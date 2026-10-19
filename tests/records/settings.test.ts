@@ -92,13 +92,18 @@ test("compiled freshness checks use source contents, not restored/future filesys
   // Disposable source-only test tree. No application files are written here.
   const root=mkdtempSync(path.join(tmpdir(),"e-peso-settings-fingerprint-"));
   try{
-    for(const dir of ["src/app","tests/ui","public","tests/dashboard","tests/tupad-persistence/next-fixture/app"])mkdirSync(path.join(root,dir),{recursive:true});
+    for(const dir of ["src/app","tests/ui","public","tests/dashboard","tests/tupad-import/preview","tests/tupad-persistence/next-fixture/app"])mkdirSync(path.join(root,dir),{recursive:true});
     for(const name of ["src/app/favicon.ico","src/app/icon.png","src/app/apple-icon.png","public/peso-mark.png","public/church1.png"])writeFileSync(path.join(root,name),"synthetic-branding-fixture");
     const source=path.join(root,"src/fixture.ts");writeFileSync(source,"export const fixture = 1;");
     writeFileSync(path.join(root,"tests/tupad-persistence/next-fixture/next.config.mjs"),"// synthetic configuration");
+    const mock=path.join(root,"tests/tupad-persistence/next-fixture/mock-auth.ts");writeFileSync(mock,"// synthetic mocked identity v1");
+    writeFileSync(path.join(root,"tests/tupad-persistence/next-fixture/management-capabilities.ts"),"// synthetic individual capability fixture");
+    writeFileSync(path.join(root,"tests/tupad-persistence/next-fixture/management-runtime.ts"),"// synthetic runtime boundary fixture");
+    writeFileSync(path.join(root,"tests/tupad-persistence/next-fixture/arta-network-guard.cjs"),"// synthetic egress guard fixture");
     writeFileSync(path.join(root,"tests/dashboard/presentation-fingerprint.mjs"),"// synthetic fingerprint helper");
     const before=presentationFingerprint(root);utimesSync(source,new Date("2099-01-01"),new Date("2099-01-01"));assert.equal(presentationFingerprint(root),before);
     writeFileSync(path.join(root,".env.local"),"SYNTHETIC_NON_SOURCE_FIXTURE");assert.equal(presentationFingerprint(root),before);
     writeFileSync(source,"export const fixture = 2;");assert.notEqual(presentationFingerprint(root),before);
+    const changedSource=presentationFingerprint(root);writeFileSync(mock,"// synthetic mocked identity v2");assert.notEqual(presentationFingerprint(root),changedSource);
   }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -5,6 +5,8 @@ export const protectedRoutes: Record<string, { permission: PermissionKey; progra
   "/search": { permission: "search.use" },
   "/calendar": { permission: "calendar.view" },
   "/programs/tupad": { permission: "tupad.view", program: "TUPAD" },
+  "/programs/tupad/beneficiaries": { permission: "tupad.view", program: "TUPAD" },
+  "/programs/tupad/applicants": { permission: "tupad.view", program: "TUPAD" },
   "/programs/spes": { permission: "spes.view", program: "SPES" },
   "/programs/livelihood": { permission: "livelihood.view", program: "LIVELIHOOD" },
   "/programs/ofw": { permission: "ofw.view", program: "OFW" },

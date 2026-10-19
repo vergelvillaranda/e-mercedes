@@ -9,11 +9,11 @@ import {
 
 /** No operation is defined here; each module owns its approved policy/service. */
 export function ConfirmationDialog({ allowed, triggerLabel, title, description, confirmLabel,
-  onConfirm, destructive = false, open: controlledOpen, onOpenChange, hideTrigger = false, finalFocus,
+  onConfirm, destructive = false, open: controlledOpen, onOpenChange, hideTrigger = false, finalFocus, successMessage = "Action completed.",
 }: { allowed: boolean; triggerLabel: string; title: string; description: string;
   confirmLabel: string; onConfirm: () => Promise<void>; destructive?: boolean;
   open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean;
-  finalFocus?: ComponentProps<typeof AlertDialogContent>["finalFocus"] }) {
+  finalFocus?: ComponentProps<typeof AlertDialogContent>["finalFocus"]; successMessage?: string | false }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -45,6 +45,6 @@ export function ConfirmationDialog({ allowed, triggerLabel, title, description, 
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    {completed && <p role="status" className="text-sm text-primary">Action completed.</p>}
+    {completed && successMessage !== false && <p role="status" className="text-sm text-primary">{successMessage}</p>}
   </>;
 }

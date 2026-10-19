@@ -113,6 +113,9 @@ export async function runSettingsAcceptance(page: Page, origin: string, report: 
     const expand=page.getByRole("button",{name:"Expand application sidebar",exact:true}),small=(await sidebar.boundingBox())!,inside=(await expand.boundingBox())!;
     assert.ok(inside.x>=small.x&&inside.x+inside.width<=small.x+small.width);
     await expand.focus(); await page.keyboard.press("Enter"); await expect(button).toBeFocused();
+    // Focus returns before the CSS transition necessarily finishes. Verify the
+    // final geometry, not two bounding boxes sampled on different motion frames.
+    await expect(sidebar).toHaveCSS("width","216px");await expect(button).toHaveCSS("right","-17px");
     const restored=(await button.boundingBox())!,wide=(await sidebar.boundingBox())!;
     assert.ok(Math.abs(restored.x+restored.width/2-wide.x-wide.width)<1);
   });

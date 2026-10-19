@@ -13,8 +13,8 @@ export function presentationFingerprint(root) {
     });
   }
   const files=[...sourceFiles("src"),...sourceFiles("tests/tupad-persistence/next-fixture/app"),
-    ...sourceFiles("tests/ui"),"public/peso-mark.png","public/church1.png","src/app/favicon.ico","src/app/icon.png","src/app/apple-icon.png",
-    "tests/tupad-persistence/next-fixture/next.config.mjs","tests/dashboard/presentation-fingerprint.mjs"].sort();
+    ...sourceFiles("tests/ui"),...sourceFiles("tests/tupad-import/preview"),"public/peso-mark.png","public/church1.png","src/app/favicon.ico","src/app/icon.png","src/app/apple-icon.png",
+    "tests/tupad-persistence/next-fixture/next.config.mjs","tests/tupad-persistence/next-fixture/mock-auth.ts","tests/tupad-persistence/next-fixture/management-capabilities.ts","tests/tupad-persistence/next-fixture/management-runtime.ts","tests/tupad-persistence/next-fixture/arta-network-guard.cjs","tests/dashboard/presentation-fingerprint.mjs"].sort();
   const digest=createHash("sha256");
   for(const filename of files)digest.update(filename).update("\0").update(readFileSync(path.join(root,filename))).update("\0");
   return digest.digest("hex");

@@ -66,11 +66,15 @@ export const navigationGroups: readonly NavigationGroup[] = [
     label: "Programs",
     items: [
       {
-        label: "TUPAD",
+        label: "TUPAD Management",
         href: "/programs/tupad",
         icon: ClipboardList,
         description: "TUPAD applicant and beneficiary records.",
         requiredPermission: "tupad.view",
+        children: [
+          { label: "Beneficiaries", href: "/programs/tupad/beneficiaries", icon: Users, description: "TUPAD beneficiary local previews.", requiredPermission: "tupad.view" },
+          { label: "Applicants", href: "/programs/tupad/applicants", icon: UserSearch, description: "TUPAD Didn't Work applicant local previews.", requiredPermission: "tupad.view" },
+        ],
       },
       {
         label: "SPES",

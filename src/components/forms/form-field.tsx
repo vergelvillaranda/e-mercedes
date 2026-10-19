@@ -17,6 +17,7 @@ type FormFieldProps = {
   error?: string;
   required?: boolean;
   className?: string;
+  reserveErrorSpace?: boolean;
   children: (props: FieldControlProps) => ReactNode;
 };
 
@@ -29,6 +30,7 @@ export function FormField({
   error,
   required = false,
   className,
+  reserveErrorSpace = false,
   children,
 }: FormFieldProps) {
   const describedBy =
@@ -58,10 +60,10 @@ export function FormField({
           {description}
         </p>
       )}
-      {error && (
+      {(error || reserveErrorSpace) && (
         <p
           id={`${id}-error`}
-          className="text-helper text-destructive"
+          className={cn("text-helper text-destructive", reserveErrorSpace && "min-h-8")}
           aria-live="polite"
         >
           {error}
