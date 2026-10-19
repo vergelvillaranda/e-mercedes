@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { requirePageAccess } from "@/lib/auth/server";
 
 import { FeedbackState } from "@/components/feedback/feedback-state";
 import {
@@ -92,9 +93,10 @@ function PreviewSection({
   );
 }
 
-export default function DesignSystemPage() {
+export default async function DesignSystemPage() {
   // An internal development reference, not an application feature.
   if (process.env.NODE_ENV !== "development") notFound();
+  await requirePageAccess("/administration/settings");
 
   return (
     <>

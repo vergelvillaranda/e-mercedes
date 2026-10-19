@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, X, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { SidebarPreference } from "./sidebar-preference";
+import { useMotionEnabled } from "@/components/motion/surface";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,12 +18,61 @@ import {
 import { AppSidebar } from "./app-sidebar";
 import { PageContainer } from "./page-container";
 import { Topbar } from "./topbar";
+import type { ShellUser } from "@/lib/auth/types";
+import type { DemoNotification } from "@/features/notifications/model";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, user, allowedHrefs, notifications = [], notificationReference = "2026-10-17T00:00:00Z" }: {
+  children: ReactNode; user: ShellUser; allowedHrefs: string[]; notifications?: readonly DemoNotification[]; notificationReference?: string;
+}) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const pendingLeft = useRef<number | null>(null);
+  const motionEnabled = useMotionEnabled();
   const previousPath = useRef(pathname);
+
+  const setCollapsed = useCallback((collapsed: boolean) => {
+    if (collapsed === sidebarCollapsed) return;
+    // Read the current visual position before the single layout change. This
+    // also preserves continuity when an in-flight transition is reversed.
+    pendingLeft.current = motionEnabled && window.matchMedia("(min-width: 1024px)").matches
+      ? mainRef.current?.getBoundingClientRect().left ?? null : null;
+    setSidebarCollapsed(collapsed);
+  }, [sidebarCollapsed, motionEnabled]);
+  const sidebarPreference = useMemo(() => ({ collapsed: sidebarCollapsed, setCollapsed }), [sidebarCollapsed, setCollapsed]);
+
+  useLayoutEffect(() => {
+    const from = pendingLeft.current;
+    pendingLeft.current = null;
+    const shell = shellRef.current, workspace = workspaceRef.current, main = mainRef.current;
+    if (from === null || !motionEnabled || !shell || !workspace || !main || !workspace.animate
+      || !window.matchMedia("(min-width: 1024px)").matches) return;
+    const offset = from - main.getBoundingClientRect().left;
+    if (Math.abs(offset) < 0.5) return;
+    // Resize charts/grids once, then translate without scaling text or running
+    // React/layout work on every frame. Match CSS's shortened reversal duration.
+    const transition = sidebarRef.current?.getAnimations().find(animation =>
+      "transitionProperty" in animation && animation.transitionProperty === "width");
+    const timing = transition?.effect?.getComputedTiming().duration;
+    const duration = typeof timing === "number" ? timing : 240;
+    shell.dataset.sidebarAnimating = "true";
+    const animation = workspace.animate([{ transform: `translateX(${offset}px)` }, { transform: "translateX(0)" }], {
+      duration, easing: getComputedStyle(shell).getPropertyValue("--motion-ease").trim(), fill: "both",
+    });
+    const finish = () => {
+      animation.onfinish = null;
+      animation.cancel();
+      delete shell.dataset.sidebarAnimating;
+    };
+    animation.onfinish = finish;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    desktop.addEventListener("change", finish);
+    return () => { desktop.removeEventListener("change", finish); finish(); };
+  }, [sidebarCollapsed, motionEnabled, pathname]);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");
@@ -35,6 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Move keyboard context into new content after a client-side navigation.
     if (previousPath.current !== pathname) {
+      setDrawerOpen(false);
       mainRef.current?.focus({ preventScroll: true });
       previousPath.current = pathname;
     }
@@ -47,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           variant="ghost"
           size="icon"
           aria-label="Open navigation"
-          className="lg:hidden"
+          className="size-11 lg:hidden"
         />
       }
     >
@@ -56,22 +108,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+    <SidebarPreference.Provider value={sidebarPreference}><Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
       <a
         href="#workspace-content"
         className="sr-only fixed top-3 left-3 z-[60] rounded-md bg-card px-4 py-2 text-foreground focus:not-sr-only"
       >
         Skip to main content
       </a>
-      <div className="min-h-dvh min-w-0 bg-background">
+      <div ref={shellRef} className="app-atmosphere min-h-dvh min-w-0" data-sidebar-collapsed={sidebarCollapsed}>
         <aside
+          ref={sidebarRef}
           aria-label="Desktop workspace sidebar"
-          className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-sidebar-border lg:block"
+          className="desktop-sidebar fixed inset-y-0 left-0 z-30 hidden w-60 border border-sidebar-border lg:block"
         >
-          <AppSidebar pathname={pathname} />
+          <AppSidebar pathname={pathname} user={user} allowedHrefs={allowedHrefs} collapsed={sidebarCollapsed} />
+          <Button type="button" className="sidebar-collapse-control" size="icon" aria-label={sidebarCollapsed ? "Expand application sidebar" : "Collapse application sidebar"} aria-expanded={!sidebarCollapsed} onClick={() => setCollapsed(!sidebarCollapsed)}>
+            {sidebarCollapsed ? <ChevronsRight aria-hidden="true" /> : <ChevronsLeft aria-hidden="true" />}
+          </Button>
         </aside>
-        <div className="min-w-0 lg:pl-60">
-          <Topbar pathname={pathname} mobileTrigger={mobileTrigger} />
+        <div ref={workspaceRef} className="workspace-main min-w-0 lg:pl-60">
+          <Topbar pathname={pathname} mobileTrigger={mobileTrigger} user={user} allowedHrefs={allowedHrefs} notifications={notifications} notificationReference={notificationReference} />
           <main
             ref={mainRef}
             id="workspace-content"
@@ -89,11 +145,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
         <SheetDescription className="sr-only">
-          Navigate e-PESO Mercedes modules. Account information is a development
-          placeholder.
+          Navigate the e-PESO Mercedes modules available to your account.
         </SheetDescription>
         <AppSidebar
           pathname={pathname}
+          user={user}
+          allowedHrefs={allowedHrefs}
           onNavigate={() => setDrawerOpen(false)}
         />
         <SheetClose
@@ -102,13 +159,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               variant="ghost"
               size="icon"
               aria-label="Close navigation"
-              className="absolute top-3 right-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:border-sidebar-ring focus-visible:ring-sidebar-ring/50"
+              className="absolute top-3 right-3 size-11 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:border-sidebar-ring focus-visible:ring-sidebar-ring/50"
             />
           }
         >
           <X className="size-5" aria-hidden="true" />
         </SheetClose>
       </SheetContent>
-    </Sheet>
+    </Sheet></SidebarPreference.Provider>
   );
 }

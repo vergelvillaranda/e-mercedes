@@ -9,9 +9,16 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "tests/tupad-persistence/next-fixture/.next/**",
+    "tests/tupad-persistence/next-fixture/next-env.d.ts",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Isolated test outputs only; source/security rules remain unchanged.
+    ".r03-artifacts/**",
+    "test-results/**",
+    "playwright-report/**",
+    ".playwright-cli/**",
   ]),
 ]);
 

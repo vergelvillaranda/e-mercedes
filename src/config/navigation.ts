@@ -18,14 +18,15 @@ import {
   UserSearch,
   type LucideIcon,
 } from "lucide-react";
+import type { PermissionKey } from "@/db/catalog";
 
 export type NavigationItem = {
   label: string;
   href: string;
   icon: LucideIcon;
   description: string;
-  // Metadata only. This is not an authorization check or an access grant.
-  requiredPermission?: `${string}.${string}`;
+  // Navigation is UX only; server policy also checks program assignments.
+  requiredPermission?: PermissionKey;
   children?: readonly NavigationItem[];
 };
 
@@ -50,7 +51,7 @@ export const navigationGroups: readonly NavigationGroup[] = [
         href: "/search",
         icon: Search,
         description: "Find information across the workspace.",
-        requiredPermission: "search.view",
+        requiredPermission: "search.use",
       },
       {
         label: "Calendar",
@@ -109,14 +110,14 @@ export const navigationGroups: readonly NavigationGroup[] = [
         href: "/job-seekers",
         icon: UserSearch,
         description: "Job seeker registration records.",
-        requiredPermission: "job-seekers.view",
+        requiredPermission: "job_seekers.view",
       },
       {
         label: "Job Referrals",
         href: "/job-referrals",
         icon: Send,
         description: "Employment referrals and placement records.",
-        requiredPermission: "job-referrals.view",
+        requiredPermission: "job_referrals.view",
       },
     ],
   },
@@ -173,7 +174,7 @@ export const navigationGroups: readonly NavigationGroup[] = [
         href: "/administration/audit-logs",
         icon: ScrollText,
         description: "History of changes and administrative activity.",
-        requiredPermission: "audit-logs.view",
+        requiredPermission: "audit.view",
       },
       {
         label: "Settings",
@@ -212,6 +213,7 @@ export function getNavigationContext(pathname: string) {
 export type BreadcrumbEntry = { label: string; href?: string };
 
 export function getRouteBreadcrumbs(pathname: string): BreadcrumbEntry[] {
+  if (pathname === "/profile") return [{ label: "My Profile" }];
   const context = getNavigationContext(pathname);
   if (!context) return [{ label: "Workspace" }];
   const { item, group } = context;

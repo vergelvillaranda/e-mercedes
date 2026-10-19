@@ -1,0 +1,14 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "isolated": true,
+    "launchOptions": { "channel": "chrome", "headless": true, "chromiumSandbox": true },
+    "contextOptions": { "serviceWorkers": "block", "viewport": { "width": 1280, "height": 800 } }
+  },
+  "network": { "allowedOrigins": ["http://127.0.0.1:4318"] },
+  "outputDir": ".r03-artifacts/cli",
+  "outputMode": "stdout",
+  "console": { "level": "error" },
+  "timeouts": { "action": 10000, "navigation": 15000 },
+  "allowUnrestrictedFileAccess": false
+}

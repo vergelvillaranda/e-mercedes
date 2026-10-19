@@ -24,6 +24,7 @@ npm run dev
 npm run lint
 npm run typecheck
 npm run test:db
+npm run test:auth
 npm run db:check
 npm run build
 ```
@@ -46,8 +47,9 @@ for semantic tokens, component usage, accessibility, and responsive patterns.
 ## Application shell
 
 Visit `/dashboard` (or `/`, which redirects there) for the shared workspace.
-All modules are placeholders; authentication and authorization are not connected.
-Do not deploy real records into this unauthenticated shell.
+All business modules are placeholders behind Supabase authentication and
+server-side ACTIVE-profile, permission and program-scope checks. Sign in at
+`/login`; profiles are not automatically created on login.
 See [application-shell architecture](docs/application-shell.md) for navigation,
 routes, responsive behavior, and future integration boundaries.
 
@@ -63,5 +65,11 @@ npm run db:migrate
 npm run db:seed
 ```
 
-Authentication, RBAC, RLS policies and business-record tables are intentionally
-not implemented yet. The application shell remains unauthenticated.
+## Authentication
+
+See [authentication architecture and operator workflow](docs/authentication.md)
+for SSR sessions, private-schema RBAC, Supabase signup settings, deployment
+hardening and the explicit first-SUPER_ADMIN bootstrap procedure. The normal
+application uses no privileged Supabase API key. No Super Admin is created
+automatically. RLS policies and business-record tables remain deferred; the
+private schema is inaccessible to browser roles.

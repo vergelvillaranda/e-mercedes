@@ -35,12 +35,12 @@ export function FeedbackState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center px-4 py-5 text-center",
+        "flex flex-col items-center px-5 py-10 text-center",
         className,
       )}
     >
       <div
-        className={cn("mb-2 flex items-center justify-center", appearance)}
+        className={cn("mb-3 flex size-11 items-center justify-center rounded-full bg-muted", appearance)}
         aria-hidden="true"
       >
         {icon ?? <Icon className="size-5" />}

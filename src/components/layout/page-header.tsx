@@ -14,7 +14,7 @@ export function PageHeader({
   breadcrumbs?: readonly BreadcrumbEntry[];
 }) {
   return (
-    <header className="mb-6">
+    <header className="mb-6 border-b border-border/70 pb-5">
       {breadcrumbs && (
         <div className="mb-3">
           <AppBreadcrumbs items={breadcrumbs} />

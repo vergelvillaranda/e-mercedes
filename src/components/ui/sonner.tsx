@@ -37,8 +37,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        // Feedback must not intercept table/form actions beneath it. Keep the
+        // explicit dismiss control interactive and keyboard accessible.
+        style: { pointerEvents: "none" },
         classNames: {
           toast: "cn-toast",
+          closeButton: "pointer-events-auto",
         },
       }}
       {...props}

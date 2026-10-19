@@ -1,0 +1,21 @@
+import type { PermissionKey, ProgramKey } from "@/db/catalog";
+
+export const protectedRoutes: Record<string, { permission: PermissionKey; program?: ProgramKey }> = {
+  "/dashboard": { permission: "dashboard.view" },
+  "/search": { permission: "search.use" },
+  "/calendar": { permission: "calendar.view" },
+  "/programs/tupad": { permission: "tupad.view", program: "TUPAD" },
+  "/programs/spes": { permission: "spes.view", program: "SPES" },
+  "/programs/livelihood": { permission: "livelihood.view", program: "LIVELIHOOD" },
+  "/programs/ofw": { permission: "ofw.view", program: "OFW" },
+  "/programs/tesda": { permission: "tesda.view", program: "TESDA" },
+  "/job-seekers": { permission: "job_seekers.view", program: "JOB_SEEKERS" },
+  "/job-referrals": { permission: "job_referrals.view", program: "JOB_REFERRALS" },
+  "/cdsp": { permission: "cdsp.view", program: "CDSP" },
+  "/gip": { permission: "gip.view", program: "GIP" },
+  "/arta": { permission: "arta.view", program: "ARTA" },
+  "/reports": { permission: "reports.view" },
+  "/administration/users": { permission: "users.view" },
+  "/administration/audit-logs": { permission: "audit.view" },
+  "/administration/settings": { permission: "settings.view" },
+};

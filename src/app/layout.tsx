@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 
-import { appConfig } from "@/config/app";
+import { appMetadata } from "@/config/metadata";
 import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
@@ -11,10 +10,7 @@ const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: appConfig.name,
-  description: appConfig.description,
-};
+export const metadata = appMetadata;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

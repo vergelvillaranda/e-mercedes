@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import type { ShellUser } from "@/lib/auth/types";
+import { logout } from "@/app/login/actions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,45 +15,45 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function UserMenu() {
+export function UserMenu({ user, settingsAvailable = false }: { user: ShellUser; settingsAvailable?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
           <Button
             variant="ghost"
-            size="icon"
-            aria-label="Account menu — development placeholder"
+            className="size-9 md:h-10 md:w-auto md:gap-2 md:px-2"
+            aria-label="Account menu"
           />
         }
       >
         <Avatar className="size-7" aria-hidden="true">
-          <AvatarFallback className="text-xs font-medium">SA</AvatarFallback>
+          <AvatarFallback className="text-xs font-medium">{user.fullName.split(/\s+/).map((part) => part[0]).slice(0, 2).join("")}</AvatarFallback>
         </Avatar>
+        <span className="hidden min-w-0 text-left md:block"><span className="block max-w-36 truncate text-xs font-semibold">{user.fullName}</span><span className="block text-[10px] font-normal text-muted-foreground">{user.roleName}</span></span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="px-3 py-2">
             <span className="block text-sm font-medium text-foreground">
-              System Administrator
+              {user.fullName}
             </span>
             <span className="mt-1 block text-xs font-normal">
-              Development placeholder · Auth not connected
+              {user.username} · {user.roleName}
             </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel className="px-3 py-1.5">
-            Account actions unavailable
+            Account
           </DropdownMenuLabel>
-          {["Profile", "Change Password", "Preferences", "Sign Out"].map(
-            (label) => (
-              <DropdownMenuItem key={label} disabled className="px-3 py-2">
-                {label}
-              </DropdownMenuItem>
-            ),
-          )}
+          <DropdownMenuItem render={<Link href="/profile" />} className="px-3 py-2">Profile</DropdownMenuItem>
+          <DropdownMenuItem disabled className="px-3 py-2">Change Password</DropdownMenuItem>
+          {settingsAvailable
+            ? <DropdownMenuItem render={<Link href="/administration/settings" />} className="px-3 py-2">Preferences</DropdownMenuItem>
+            : <DropdownMenuItem disabled className="px-3 py-2">Preferences</DropdownMenuItem>}
+          <form action={logout} className="px-3 py-2"><Button type="submit" variant="outline" className="w-full">Sign out</Button></form>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

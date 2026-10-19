@@ -16,12 +16,12 @@ export function TableSurface({
   className,
 }: TableSurfaceProps) {
   return (
-    <div className={cn("min-w-0 rounded-lg border bg-card", className)}>
+    <div className={cn("records-table-surface min-w-0 rounded-xl border bg-card shadow-xs", className)}>
       <div
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="overflow-x-auto rounded-t-lg [&_[data-slot=table-container]]:overflow-visible [&_[data-slot=table]]:min-w-xl [&_[data-slot=table]]:text-table [&_[data-slot=table-head]]:bg-muted [&_[data-slot=table-head]]:px-4 [&_[data-slot=table-cell]]:px-4 [&_[data-slot=table-cell]]:py-1.5 [&_[data-slot=table-row][data-state=selected]]:bg-accent"
+        className="overflow-x-auto rounded-t-xl focus-visible:-outline-offset-2 [&_[data-slot=table-container]]:overflow-visible [&_[data-slot=table]]:min-w-xl [&_[data-slot=table]]:text-table [&_[data-slot=table-head]]:bg-muted/70 [&_[data-slot=table-head]]:px-4 [&_[data-slot=table-head]]:text-xs [&_[data-slot=table-cell]]:px-4 [&_[data-slot=table-cell]]:py-3 [&_[data-slot=table-row][data-state=selected]]:bg-accent"
       >
         {children}
       </div>

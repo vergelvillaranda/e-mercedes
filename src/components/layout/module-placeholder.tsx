@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { navigationItems } from "@/config/navigation";
 import { appConfig } from "@/config/app";
 import { PageHeader } from "./page-header";
+import { requirePageAccess } from "@/lib/auth/server";
 
 export function getModuleMetadata(href: string): Metadata {
   const item = navigationItems.find((candidate) => candidate.href === href);
@@ -10,7 +11,9 @@ export function getModuleMetadata(href: string): Metadata {
   return { title: `${item.label} | ${appConfig.name}` };
 }
 
-export function ModulePlaceholder({ href }: { href: string }) {
+export async function ModulePlaceholder({ href }: { href: string }) {
+  // Leaf-page boundary: layouts alone cannot protect nested RSC navigation.
+  await requirePageAccess(href);
   const item = navigationItems.find((candidate) => candidate.href === href);
   if (!item)
     throw new Error("Placeholder route must be registered in navigation.");
@@ -27,8 +30,8 @@ export function ModulePlaceholder({ href }: { href: string }) {
           will be added in a later phase.
         </p>
         <p className="type-helper mt-3">
-          Authentication is not connected. No records or account operations are
-          available.
+          Access is authenticated and authorized. Business records and module
+          operations are not available yet.
         </p>
       </section>
     </>
