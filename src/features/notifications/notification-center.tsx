@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { Bell, Check, CheckCheck, Inbox } from "lucide-react";
 import { MotionSurface } from "@/components/motion/surface";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export function NotificationCenter({ entries = [], reference, allowedHrefs }: {
                 <time dateTime={item.occurredAt} title={item.occurredAt} className="shrink-0 text-[11px] text-muted-foreground">{notificationAge(item.occurredAt, reference)}</time></div>
               <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{presentation.description}<span className="sr-only"> · {presentation.actor}</span></p>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                <a href={presentation.href} onClick={() => markRead(item.id)} className="rounded text-xs font-medium text-primary underline-offset-4 hover:underline">Open {presentation.moduleLabel}</a>
+                <Link href={presentation.href} prefetch={false} onClick={() => markRead(item.id)} className="rounded text-xs font-medium text-primary underline-offset-4 hover:underline">Open {presentation.moduleLabel}</Link>
                 {isUnread && <Button size="icon-sm" variant="ghost" aria-label={`Mark ${presentation.moduleLabel} activity as read`} title="Mark as read" onClick={event => { event.currentTarget.closest("li")?.querySelector("a")?.focus(); markRead(item.id); }}><Check aria-hidden="true" /></Button>}
               </div>
             </li>;

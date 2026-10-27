@@ -18,6 +18,10 @@ import { runTupadImportAcceptance } from "../ui/tupad-import-acceptance";
 import { checkOperatorSources } from "../tupad-import/source-check";
 import { runTupadManagementAcceptance } from "../ui/tupad-management-acceptance";
 import { runTupadWizardAcceptance } from "../ui/tupad-wizard-acceptance";
+import { runNavigationAcceptance } from "../ui/navigation-acceptance";
+import { runTupadWorkflowAcceptance } from "../ui/tupad-workflow-acceptance";
+import { runTupadFilterLayoutAcceptance } from "../ui/tupad-filter-layout-acceptance";
+import { runShellAcceptance } from "../ui/shell-acceptance";
 
 const fixture = path.resolve("tests/tupad-persistence/next-fixture"), origin = "http://127.0.0.1:4330";
 let child: ChildProcess | undefined;
@@ -36,7 +40,7 @@ async function stop() {
 }
 async function main() {
   const invocation = process.argv.slice(2).join(" ");
-  assert.ok(["--isolated-dashboard", "--isolated-dashboard --glass-only", "--isolated-dashboard --reference-only", "--isolated-dashboard --settings-only", "--isolated-dashboard --sidebar-profile", "--isolated-dashboard --tupad-import-only", "--isolated-dashboard --tupad-management-only", "--isolated-dashboard --tupad-forms-only", "--isolated-dashboard --operator-source-preview-only"].includes(invocation));
+  assert.ok(["--isolated-dashboard", "--isolated-dashboard --glass-only", "--isolated-dashboard --reference-only", "--isolated-dashboard --settings-only", "--isolated-dashboard --sidebar-profile", "--isolated-dashboard --tupad-import-only", "--isolated-dashboard --tupad-management-only", "--isolated-dashboard --tupad-forms-only", "--isolated-dashboard --tupad-workflow-only", "--isolated-dashboard --tupad-filters-only", "--isolated-dashboard --navigation-baseline", "--isolated-dashboard --navigation-only", "--isolated-dashboard --operator-source-preview-only", "--isolated-dashboard --shell-baseline", "--isolated-dashboard --shell-only"].includes(invocation));
   assert.equal(path.resolve("."), "/home/vergelvillaranda/e-peso-mercedes");
   assert.ok(!readdirSync(fixture).some(name => /^\.env(?:\.|$)/.test(name)));
   const sourceFingerprint=presentationFingerprint(path.resolve("."));
@@ -76,6 +80,70 @@ async function main() {
     async function scenario(name: string, run: () => Promise<void>) {
       try { await run(); passed++; process.stdout.write(JSON.stringify({ scenario: name, result: "passed" }) + "\n"); }
       catch { failures.push(name); process.stdout.write(JSON.stringify({ scenario: name, result: "failed" }) + "\n"); }
+    }
+    if(invocation.endsWith(" --shell-baseline") || invocation.endsWith(" --shell-only")){
+      await runShellAcceptance(page,origin,scenario,invocation.endsWith(" --shell-baseline"));
+      await scenario("shell has no runtime exceptions or external requests",async()=>{assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);});
+      process.stdout.write(JSON.stringify({compiledShell:true,authentication:"mocked",databaseAccess:false,hostedAccess:false,passed,failed:failures.length})+"\n");if(failures.length)process.exitCode=1;return;
+    }
+    if(invocation.endsWith(" --tupad-filters-only")){
+      await runTupadFilterLayoutAcceptance(page,origin,scenario);
+      await scenario("filter layout has no runtime exceptions or external requests",async()=>{assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);});
+      process.stdout.write(JSON.stringify({compiledTupadFilters:true,authentication:"mocked",databaseAccess:false,hostedAccess:false,passed,failed:failures.length})+"\n");if(failures.length)process.exitCode=1;return;
+    }
+    if(invocation.endsWith(" --tupad-workflow-only")){
+      await runTupadWorkflowAcceptance(page,origin,scenario);
+      await scenario("workflow has no runtime exceptions or external requests",async()=>{assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);});
+      process.stdout.write(JSON.stringify({compiledTupadWorkflow:true,authentication:"mocked",databaseAccess:false,hostedAccess:false,passed,failed:failures.length})+"\n");if(failures.length)process.exitCode=1;return;
+    }
+    if(invocation.endsWith(" --navigation-only")){
+      await runNavigationAcceptance(page,origin,scenario);
+      await scenario("navigation has no runtime exceptions or external requests",async()=>{assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);});
+      process.stdout.write(JSON.stringify({compiledNavigation:true,authentication:"mocked",databaseAccess:false,hostedAccess:false,passed,failed:failures.length})+"\n");if(failures.length)process.exitCode=1;return;
+    }
+    if(invocation.endsWith(" --navigation-baseline")){
+      page.on("pageerror",error=>{const react=error.message.match(/Minified React error #(\d+)/);process.stdout.write(JSON.stringify({navigationRuntimeDiagnostic:{route:new URL(page.url()).pathname,category:react?`React ${react[1]}`:error.name,chunkFrames:error.stack?.match(/\/_next\/static\/chunks\/[^\s)]+/g)?.slice(0,2)}})+"\n");});
+      // Warm, same-machine compiled measurements. These document visits also
+      // cover fixture routes without a canonical sidebar entry; they are NOT
+      // presented as hosted authentication latency or client-transition times.
+      // /spes is the separately port-locked SQL/action fixture, NOT a page
+      // benchmark. /ui-preview renders the real synthetic SPES workspace.
+      const routes=["/dashboard","/programs/tupad/beneficiaries","/programs/tupad/applicants","/ui-preview","/reports-preview","/administration/settings"];
+      for(const route of routes){
+        const samples:number[]=[];
+        for(let iteration=0;iteration<6;iteration++){
+          const heading=route==="/dashboard"?"Dashboard":route.endsWith("/beneficiaries")?"TUPAD Beneficiaries":route.endsWith("/applicants")?"TUPAD Applicants":route==="/ui-preview"?"SPES Applications":route==="/reports-preview"?"Reports and Export":"Application Settings";
+          const start=performance.now();const response=await page.goto(origin+route,{waitUntil:"load"});assert.ok(response?.ok(),"NAVIGATION_PROFILE_REQUIRES_SUCCESSFUL_PAGE");await page.getByRole("heading",{name:heading,exact:true}).waitFor();
+          if(iteration)samples.push(Math.round(performance.now()-start));
+        }
+        samples.sort((a,b)=>a-b);
+        process.stdout.write(JSON.stringify({navigationProfile:{route,kind:"warm document to heading",samplesMs:samples,medianMs:samples[2],slowerMs:samples[4]},authentication:"mocked",hostedAccess:false})+"\n");
+      }
+      for(const route of ["/programs/tupad/beneficiaries","/programs/tupad/applicants","/administration/settings"]){
+        const samples:number[]=[];
+        for(let iteration=0;iteration<5;iteration++){
+          await page.goto(origin+"/dashboard");await page.locator(".desktop-sidebar").waitFor();
+          if(route.startsWith("/programs/tupad/"))await page.locator(".desktop-sidebar").getByRole("button",{name:"TUPAD Management",exact:true}).click();
+          const link=page.locator(`.desktop-sidebar a[href="${route}"]`).first();
+          const start=performance.now();await link.click();await page.waitForURL(origin+route);await page.locator("h1").first().waitFor();
+          samples.push(Math.round(performance.now()-start));
+        }
+        samples.sort((a,b)=>a-b);
+        process.stdout.write(JSON.stringify({navigationProfile:{route,kind:"sidebar client transition to heading",samplesMs:samples,medianMs:samples[2],slowerMs:samples[4]},authentication:"mocked",hostedAccess:false})+"\n");
+      }
+      await page.goto(origin+"/navigation-preview");
+      const branch=page.locator(".desktop-sidebar").getByRole("button",{name:"TUPAD Management",exact:true});
+      await branch.click();await branch.evaluate(node=>node.setAttribute("data-mount-probe","retained"));
+      await page.getByRole("link",{name:"Open synthetic destination",exact:true}).click();await page.getByRole("heading",{name:"Synthetic navigation destination",exact:true}).waitFor();
+      process.stdout.write(JSON.stringify({navigationProfile:{branchRemounted:await branch.getAttribute("data-mount-probe")!=="retained",expandedBranchRetained:await branch.getAttribute("aria-expanded")==="true"},sourceFresh:true})+"\n");
+      await page.goto(origin+"/search-preview");await expect(page.getByRole("heading",{name:"Global Search / Search Reports",exact:true})).toBeVisible();
+      await page.evaluate(()=>Reflect.set(window,"__navigationProbe",true));
+      let documents=0;page.on("request",request=>{if(request.isNavigationRequest()&&request.frame()===page.mainFrame()&&request.resourceType()==="document")documents++;});
+      await page.getByRole("link",{name:"Open global search",exact:true}).click();await expect(page).toHaveURL(origin+"/search");
+      await expect(page.getByRole("heading",{name:"Global Search / Search Reports",exact:true})).toBeVisible();
+      process.stdout.write(JSON.stringify({navigationDiagnostics:{runtimeErrorCategories:runtimeErrors,blockedExternalRequests:external.length},sourceFresh:true})+"\n");
+      assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);
+      process.stdout.write(JSON.stringify({navigationMeasurement:{searchDocumentNavigations:documents,documentStateRetained:await page.evaluate(()=>Reflect.get(window,"__navigationProbe")===true)},authentication:"mocked",databaseAccess:false,hostedAccess:false})+"\n");return;
     }
     if(invocation.endsWith(" --operator-source-preview-only")){
       await checkOperatorSources(page,origin);assert.deepEqual(runtimeErrors,[]);assert.deepEqual(external,[]);

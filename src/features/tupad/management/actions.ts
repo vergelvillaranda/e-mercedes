@@ -13,3 +13,10 @@ export async function createManagedTupadRecord(input:unknown){
     return await createManagedTupadService({db:await getTupadActionDatabase(),getVerifiedUser:async()=>user}).create(input);
   }catch(error){return {ok:false as const,error:sanitizeTupadFailure(error)};}
 }
+
+export async function decideManagedTupadApplication(input:unknown){
+  try{
+    await requireTupadActionOrigin();const user=await requireUser();
+    return await createManagedTupadService({db:await getTupadActionDatabase(),getVerifiedUser:async()=>user}).decide(input);
+  }catch(error){return {ok:false as const,error:sanitizeTupadFailure(error)};}
+}

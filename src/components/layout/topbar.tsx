@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { NavigationLink as Link } from "./navigation-link";
 import { Search } from "lucide-react";
 import { cn } from "cn";
 
@@ -63,7 +64,7 @@ export function Topbar({
         <AppBreadcrumbs items={getRouteBreadcrumbs(pathname)} />
       </div>
       <div className="flex min-w-0 items-center gap-1 sm:gap-3">
-        {allowedHrefs.includes("/search") && <a ref={searchLink} href="/search" aria-label="Open global search"
+        {allowedHrefs.includes("/search") && <Link ref={searchLink} href="/search" aria-label="Open global search"
           className={cn(buttonVariants({ variant: "outline" }), "workspace-search size-9 min-w-0 overflow-hidden rounded-xl px-0 md:h-9 md:w-auto md:gap-2 md:px-3 xl:w-80 xl:justify-start")}>
             <Search className="size-4" aria-hidden="true" />
             <span className="hidden md:inline xl:hidden">Search</span><span className="hidden min-w-0 flex-1 truncate text-left text-xs xl:block">Search records, applicants, programs…</span>
@@ -73,7 +74,7 @@ export function Topbar({
             >
               Ctrl / ⌘ K
             </kbd>
-        </a>}
+        </Link>}
         <NotificationCenter entries={notifications} reference={notificationReference} allowedHrefs={allowedHrefs} />
         <UserMenu user={user} settingsAvailable={allowedHrefs.includes("/administration/settings")} />
       </div>

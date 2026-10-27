@@ -123,7 +123,7 @@ test("search leaf guards precede metadata; source has no writes, raw logging or 
 test("topbar entry and shortcut retain permission checks and safe fixed navigation",()=>{
   const source=readFileSync("src/components/layout/topbar.tsx","utf8");
   assert.match(source,/if \(!allowedHrefs.includes\("\/search"\)\) return/);
-  assert.match(source,/allowedHrefs.includes\("\/search"\) && <a/);
+  assert.match(source,/allowedHrefs.includes\("\/search"\) && <Link/);
   assert.match(source,/searchLink.current\?\.click\(\)/);assert.match(source,/href="\/search"/);
   assert.doesNotMatch(source,/Search is not implemented|searchOpen|placeholder/);
 });

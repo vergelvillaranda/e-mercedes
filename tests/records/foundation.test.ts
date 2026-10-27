@@ -44,7 +44,8 @@ test("fixtures have unique demonstration IDs and only defined illustrative statu
 test("TUPAD leaf guard precedes rendering and no live CRUD/DB surface is introduced", () => {
   const page = readFileSync("src/app/(workspace)/programs/tupad/page.tsx", "utf8");
   assert.match(page, /await requirePageAccess\("\/programs\/tupad"\)/);
-  assert.ok(page.indexOf("await requirePageAccess") < page.indexOf("return <TupadWorkspace"));
+  assert.match(page,/redirect\("\/programs\/tupad\/beneficiaries"\)/);
+  assert.ok(page.indexOf("await requirePageAccess") < page.indexOf('redirect("/programs/tupad/beneficiaries")'));
   for (const file of ["src/features/tupad/tupad-workspace.tsx", "src/features/tupad/demo-records.ts", "src/components/records/data-table.tsx"]) {
     const source = readFileSync(file, "utf8");
     assert.doesNotMatch(source, /from ["'](?:postgres|@\/db|@\/lib\/supabase)|fetch\(|localStorage|sessionStorage/);

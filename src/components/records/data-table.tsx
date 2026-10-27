@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, SlidersHorizontal, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SlidersHorizontal, RotateCcw } from "lucide-react";
 import {
   useTable, tableFeatures, rowSortingFeature, rowPaginationFeature,
   createSortedRowModel, createPaginatedRowModel, sortFn_text,
@@ -11,13 +11,13 @@ import { TableSurface } from "@/components/tables/table-surface";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { RecordsLoading } from "./records-loading";
 import { FeedbackState } from "@/components/feedback/feedback-state";
 import { filterRecords } from "@/lib/records/search";
 import { DebouncedSearch, useDebouncedValue } from "./debounced-search";
 
 // Installed TanStack v9 APIs, not the deprecated v8 compatibility adapter.
-export const recordsTableFeatures = tableFeatures({
+const recordsTableFeatures = tableFeatures({
   rowSortingFeature, rowPaginationFeature,
   sortedRowModel: createSortedRowModel(), paginatedRowModel: createPaginatedRowModel(),
   sortFns: { text: sortFn_text },
@@ -29,6 +29,7 @@ export type RecordColumn<T> = {
 };
 export type RecordFilter<T> = {
   label: string; options: readonly { value: string; label: string }[];
+  allLabel?: string;
   value: (record: T) => string;
 };
 type RecordsTableProps<T extends object> = {
@@ -38,15 +39,6 @@ type RecordsTableProps<T extends object> = {
   onRetry?: () => void; emptyTitle?: string; emptyDescription?: string;
   presentation?: "directory";
 };
-
-export function RecordsLoading({ label = "Loading records" }: { label?: string }) {
-  return <div role="status" aria-label={label} className="rounded-lg border bg-card p-4">
-    <p className="type-helper mb-4">{label}…</p>
-    <div aria-hidden="true" className="grid gap-4">
-      {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-8 w-full" />)}
-    </div>
-  </div>;
-}
 
 /** Client-only interaction over an already-authorized, minimized collection.
  * Never fetches or authorizes data. Large/live datasets need a separately secured
@@ -77,21 +69,27 @@ export function RecordsTable<T extends object>({ label, records, columns, getRow
   </div>;
 
   return <section aria-label={label} className={`grid min-w-0 grid-cols-1 gap-4 ${directory ? "tupad-directory glass-surface rounded-2xl border p-3 sm:p-5" : ""}`}>
-    <div className={`records-toolbar flex min-w-0 flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-start ${directory ? "" : "rounded-xl border bg-card p-4"}`}>
+    <div className={directory ? "records-toolbar records-toolbar--directory" : "records-toolbar flex min-w-0 flex-col items-stretch gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-start"}>
+      <div className={directory ? "records-directory-search" : "contents"}>
       <DebouncedSearch label={`Search ${label}`} displayLabel={directory ? "Search records" : undefined} hint={directory ? "Name, TUPAD ID, barangay or municipality." : undefined} value={search} onChange={setSearch} pending={search !== query} />
-      {directory && <Button type="button" variant="outline" className="sm:hidden" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} onClick={()=>setFiltersOpen(value=>!value)}><SlidersHorizontal aria-hidden="true" className="size-4"/>Filters{Object.values(filterValues).some(Boolean) ? " · Active" : ""}</Button>}
-      <div id={`${id}-filters`} className={directory ? `${filtersOpen ? "grid" : "hidden"} min-w-0 gap-3 sm:grid sm:flex-1 sm:grid-cols-2 xl:grid-cols-3` : "contents"}>
-      {activeFilters.map((item,index)=><div key={item.label} className={`grid min-w-0 gap-2 ${directory ? "" : "sm:w-48"}`}>
+      {directory && <Button type="button" variant="outline" className="records-directory-filter-toggle sm:hidden" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} onClick={()=>setFiltersOpen(value=>!value)}><SlidersHorizontal aria-hidden="true" className="size-4"/>Filters{Object.values(filterValues).some(Boolean) ? " · Active" : ""}</Button>}
+      </div>
+      <div id={`${id}-filters`} className={directory ? `records-directory-filters ${filtersOpen ? "grid" : "hidden"} sm:grid` : "contents"}>
+      {activeFilters.map((item,index)=><div key={item.label} className={directory ? "records-directory-filter" : "grid min-w-0 gap-2 sm:w-48"}>
         <Label htmlFor={`${id}-filter-${index}`}>{item.label}</Label>
+        <div className={directory ? "records-directory-select" : "contents"}>
         <select id={`${id}-filter-${index}`} value={filterValues[item.label]??""} onChange={(event) => setFilterValues(previous=>({...previous,[item.label]:event.target.value}))}
-          className="h-9 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm sm:min-h-9">
-          <option value="">All {item.label.toLowerCase()}</option>
+          title={directory ? item.options.find(option=>option.value===filterValues[item.label])?.label ?? item.allLabel ?? `All ${item.label.toLowerCase()}` : undefined}
+          className={directory ? "records-directory-select-input" : "h-9 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm sm:min-h-9"}>
+          <option value="">{item.allLabel ?? `All ${item.label.toLowerCase()}`}</option>
           {item.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
+        {directory && <ChevronDown aria-hidden="true" className="records-directory-select-icon"/>}
+        </div>
       </div>)}
       </div>
     </div>
-    {directory && <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm"><p className="text-muted-foreground"><strong className="font-semibold text-foreground tabular-nums">{filtered.length}</strong> {filtered.length === 1 ? "result" : "results"} · temporary workspace</p><Button type="button" variant="ghost" disabled={!hasFilters} onClick={()=>{setSearch("");setFilterValues({});}}><RotateCcw aria-hidden="true" className="size-3.5"/>Clear Filters</Button></div>}
+    {directory && <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm"><p className="text-muted-foreground"><strong className="font-semibold text-foreground tabular-nums">{filtered.length}</strong> {filtered.length === 1 ? "result" : "results"} · connected records</p><Button type="button" variant="ghost" disabled={!hasFilters} onClick={()=>{setSearch("");setFilterValues({});}}><RotateCcw aria-hidden="true" className="size-3.5"/>Clear Filters</Button></div>}
     {directory && <p className="text-xs leading-relaxed text-muted-foreground sm:hidden">Scroll the table horizontally to view all fields and record actions.</p>}
     {/* Search/filter changes reset pagination without replacing the focused toolbar. */}
     <RecordsTableView key={JSON.stringify([query, activeFilters.map(item=>filterValues[item.label]??"")])} label={label} records={filtered}

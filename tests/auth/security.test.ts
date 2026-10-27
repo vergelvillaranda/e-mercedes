@@ -129,7 +129,9 @@ test("every protected page retains its leaf authorization boundary", () => {
       assert.ok(source.indexOf("await requirePageAccess") < source.indexOf("return <CalendarWorkspace"));
     } else if (page === "src/app/(workspace)/programs/tupad/page.tsx") {
       assert.match(source, /await requirePageAccess\("\/programs\/tupad"\)/);
-      assert.ok(source.indexOf("await requirePageAccess") < source.indexOf("return <TupadWorkspace"));
+      assert.match(source,/redirect\("\/programs\/tupad\/beneficiaries"\)/);
+      assert.ok(source.indexOf("await requirePageAccess") < source.indexOf('redirect("/programs/tupad/beneficiaries")'));
+      assert.doesNotMatch(source,/return <TupadWorkspace|TUPAD_DEMO_RECORDS/);
     } else if (/\/programs\/tupad\/(beneficiaries|applicants)\/page.tsx$/.test(page)) {
       const destination=page.includes("/beneficiaries/")?"beneficiaries":"applicants";
       assert.ok(source.includes(`await requirePageAccess("/programs/tupad/${destination}")`));

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
+import { NavigationLink as Link } from "./navigation-link";
 import {
   Breadcrumb,
   BreadcrumbItem,

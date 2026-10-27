@@ -18,7 +18,23 @@ export const managedCreateSchema=z.object({
   values:managedValuesSchema,duplicateReview:z.boolean(),
 }).strict();
 export type ManagedCreate=z.infer<typeof managedCreateSchema>;
-export type ManagedRecord=ManagedCreate & {id:string;personId:string;workflowStatus:"Pending"|null;paymentStatus:null;registrationState:null;participationKind:"MANUAL_ENTRY";version:number;duplicateWarning:boolean};
+/** Employee registration cannot choose a beneficiary classification. The wider
+ * source model remains available to private historical tooling. */
+export const participantCreateSchema=managedCreateSchema.extend({category:z.literal("Applicants")});
+export const APPLICATION_DECISIONS=["Pending Review","Approved","Not Approved"] as const;
+export type ApplicationDecision=typeof APPLICATION_DECISIONS[number];
+export const applicationDecisionSchema=z.object({id:z.uuid(),expectedVersion:z.number().int().positive(),requestId:z.uuid(),action:z.enum(["approve","not_approve","reopen"]),reason:z.string().trim().max(1000).refine(value=>!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value),"Remove control characters.")}).strict().superRefine((value,context)=>{
+  if(value.action!=="approve"&&value.reason.length<3)context.addIssue({code:"custom",path:["reason"],message:"Provide a reason of 3–1000 characters."});
+});
+export type DecisionInput=z.infer<typeof applicationDecisionSchema>;
+export type DecisionEvent={requestId:string;from:ApplicationDecision;to:ApplicationDecision;reason:string;actor:string;at:string;version:number};
+export type ManagedRecord=Omit<ManagedCreate,"submissionId"> & {id:string;personId:string;submissionId?:string;workflowStatus:"Pending"|"Approved"|"Released"|"Completed"|null;paymentStatus:null;registrationState:null;participationKind:"MANUAL_ENTRY"|"PAYROLL_WORKSHEET"|"DIDNT_WORK"|"HISTORICAL_REGISTRY";version:number;duplicateWarning:boolean;applicationDecision?:ApplicationDecision|null;decisionHistory?:DecisionEvent[];sourceFile?:string;sourceSheet?:string};
+/** Decision is a directory projection, not a rewrite of source classification. */
+export function managedDirectory(record:Pick<ManagedRecord,"category"|"applicationDecision">):TupadCategory{return record.applicationDecision==="Approved"?"Beneficiaries":record.category;}
+export function nextApplicationDecision(current:ApplicationDecision|null|undefined,action:DecisionInput["action"]):ApplicationDecision|null{
+  if(action==="reopen")return current==="Approved"||current==="Not Approved"?"Pending Review":null;
+  return current==="Pending Review"?(action==="approve"?"Approved":"Not Approved"):null;
+}
 export function validSourceBatch(batchId:string,year:number){return TUPAD_SOURCE_BATCHES.some(batch=>batch.id===batchId&&batch.year===year);}
 export function managedName(values:Record<string,string>){return [values.firstName,values.middleName,values.lastName,values.extensionName].filter(Boolean).join(" ");}
 const normalize=(value:string)=>value.normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();

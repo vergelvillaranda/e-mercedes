@@ -8,6 +8,8 @@ export const protectedRoutes: Record<string, { permission: PermissionKey; progra
   "/programs/tupad/beneficiaries": { permission: "tupad.view", program: "TUPAD" },
   "/programs/tupad/applicants": { permission: "tupad.view", program: "TUPAD" },
   "/programs/spes": { permission: "spes.view", program: "SPES" },
+  "/programs/spes/beneficiaries": { permission: "spes.view", program: "SPES" },
+  "/programs/spes/applicants": { permission: "spes.view", program: "SPES" },
   "/programs/livelihood": { permission: "livelihood.view", program: "LIVELIHOOD" },
   "/programs/ofw": { permission: "ofw.view", program: "OFW" },
   "/programs/tesda": { permission: "tesda.view", program: "TESDA" },

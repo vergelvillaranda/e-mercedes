@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink as Link } from "./navigation-link";
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { ActiveNavigationMarker } from "@/components/motion/surface";
+import { NavigationPending } from "./navigation-pending";
 
 import {
   getNavigationContext,
@@ -21,8 +22,12 @@ type SidebarNavigationProps = {
 };
 
 function NavigationBranch({item,active,collapsed,children}:{item:NavigationItem;active:boolean;collapsed:boolean;children:ReactNode}){
-  const [open,setOpen]=useState(active);const id=useId(),Icon=item.icon;
-  const button=<button type="button" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(previous=>!previous)}
+  const [state,setState]=useState({active,open:active});const id=useId(),Icon=item.icon;
+  // Preserve the branch on sibling transitions. Only entering an active branch
+  // opens it automatically; unrelated navigation must not remount/reset it.
+  if(state.active!==active)setState({active,open:active||state.open});
+  const open=active!==state.active?active||state.open:state.open;
+  const button=<button type="button" aria-expanded={open} aria-controls={id} onClick={()=>setState(previous=>({...previous,open:!previous.open}))}
     className={cn("sidebar-link relative flex min-h-11 w-full items-center gap-2 rounded-lg border-l-2 border-transparent px-2.5 py-2 text-helper transition-colors focus-visible:outline-sidebar-ring",active?"border-sidebar-ring bg-sidebar-accent font-semibold text-sidebar-accent-foreground":"hover:bg-sidebar-primary/8")}>
     <Icon className="size-4 shrink-0" aria-hidden="true"/><span className={collapsed?"sr-only":"min-w-0 flex-1 text-left whitespace-normal"}>{item.label}</span><ChevronDown aria-hidden="true" className={cn("size-3 shrink-0",open&&"rotate-180")}/>
   </button>;
@@ -41,8 +46,8 @@ export function SidebarNavigation({
   function renderItems(items: readonly NavigationItem[]) {
     return items.filter((item) => allowedHrefs.includes(item.href)).map((item) => {
       const Icon = item.icon;
-      const active = item.href === activeHref;
-      if(item.children?.length)return <NavigationBranch key={item.href+pathname} item={item} active={pathname===item.href||pathname.startsWith(item.href+"/")} collapsed={collapsed}>{renderItems(item.children)}</NavigationBranch>;
+      const active = item.href === activeHref || (item.href === "/programs/tupad" && pathname.startsWith("/programs/tupad/"));
+      if(item.children?.length && item.href!=="/programs/tupad")return <NavigationBranch key={item.href} item={item} active={pathname===item.href||pathname.startsWith(item.href+"/")} collapsed={collapsed}>{renderItems(item.children)}</NavigationBranch>;
       const tooltipId = "sidebar-tip-" + item.href.replace(/[^a-z0-9]/gi, "-");
       const link = <Link
             href={item.href}
@@ -50,22 +55,18 @@ export function SidebarNavigation({
             aria-current={active ? "page" : undefined}
             aria-describedby={collapsed ? tooltipId : undefined}
             className={cn(
-              "sidebar-link relative flex min-h-10 items-center gap-2.5 rounded-lg border-l-2 border-transparent px-2.5 py-2 text-helper transition-colors duration-150 focus-visible:outline-sidebar-ring",
+              "sidebar-link relative flex min-h-10 items-center gap-2.5 rounded-lg border-l-2 border-transparent px-2.5 py-2 pr-5 text-helper transition-colors duration-150 focus-visible:outline-sidebar-ring",
               active ? "border-sidebar-ring bg-sidebar-accent font-semibold text-sidebar-accent-foreground hover:bg-primary-hover" : "hover:bg-sidebar-primary/8 hover:text-sidebar-foreground",
             )}
           >
             {active && <ActiveNavigationMarker />}
             <Icon className="size-4 shrink-0" aria-hidden="true" />
             <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
+            <NavigationPending />
           </Link>;
       return (
         <li key={item.href}>
           {collapsed ? <Tooltip><TooltipTrigger render={link} /><TooltipContent side="right" id={tooltipId} role="tooltip">{item.label}</TooltipContent></Tooltip> : link}
-          {item.children?.length ? (
-            <ul className="ml-4 mt-1 space-y-0.5">
-              {renderItems(item.children)}
-            </ul>
-          ) : null}
         </li>
       );
     });

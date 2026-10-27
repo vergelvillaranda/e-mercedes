@@ -4,7 +4,7 @@ import { useEffect,useId,useRef,useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { FeedbackState } from "@/components/feedback/feedback-state";
-import { RecordsLoading } from "@/components/records/data-table";
+import { RecordsLoading } from "@/components/records/records-loading";
 import { Table,TableBody,TableCaption,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
 import { TableSurface } from "@/components/tables/table-surface";
 import { LmiViewer } from "@/features/dashboard/lmi-viewer";

@@ -52,7 +52,7 @@ import type { JobReferralDemoCapabilities } from "../../../src/features/job-refe
 import OfwError from "../../../src/app/(workspace)/programs/ofw/error";
 import type { OfwDemoRecord } from "../../../src/features/ofw/demo-records";
 import type { OfwDemoCapabilities } from "../../../src/features/ofw/demo-capabilities";
-import { RecordsLoading } from "../../../src/components/records/data-table";
+import { RecordsLoading } from "../../../src/components/records/records-loading";
 import LivelihoodError from "../../../src/app/(workspace)/programs/livelihood/error";
 import GipError from "../../../src/app/(workspace)/gip/error";
 import ArtaError from "../../../src/app/(workspace)/arta/error";

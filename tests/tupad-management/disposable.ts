@@ -10,7 +10,7 @@ import path from "node:path";
 const image="589f742565e4f6d22149176b032974f55f8201a8a37b71ed587ec5c6902e689f";
 const cached="containers-storage:[vfs@/home/vergelvillaranda/e-peso-mercedes-isolated-db/LP-2026-10-14-9kTimlx0/storage+/home/vergelvillaranda/e-peso-mercedes-isolated-db/LP-2026-10-14-9kTimlx0/run]"+image;
 export async function createT3Disposable(){
-  if(!["--isolated-tupad-t3","--isolated-tupad-t3 --next-actions"].includes(process.argv.slice(2).join(" "))||process.cwd()!=="/home/vergelvillaranda/e-peso-mercedes")throw new Error("ISOLATION_OPT_IN_REQUIRED");
+  if(!["--isolated-tupad-t3","--isolated-tupad-t3 --next-actions","--isolated-tupad-t3 --read-adapter"].includes(process.argv.slice(2).join(" "))||process.cwd()!=="/home/vergelvillaranda/e-peso-mercedes")throw new Error("ISOLATION_OPT_IN_REQUIRED");
   const space=statfsSync(process.cwd());if(space.bavail*space.bsize<5000*1024*1024)throw new Error("ISOLATED_DISK_CAPACITY_REQUIRED");
   const artifacts=path.join(process.cwd(),".r03-artifacts");
   if(!existsSync(artifacts))mkdirSync(artifacts,{mode:0o700});

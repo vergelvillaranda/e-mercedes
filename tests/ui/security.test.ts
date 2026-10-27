@@ -61,6 +61,9 @@ test("derived PNG/ICO metadata and pixel conversion preserve the supplied PESO s
   const sharp = createRequire(import.meta.url)("sharp");
   const original = readFileSync("public/peso_logo.jpeg");
   const mark = await sharp("public/peso-mark.png").metadata(); assert.equal(mark.width, 256); assert.equal(mark.height, 256);
+  const dtr = await sharp("public/dtr-logo.png").metadata();
+  assert.deepEqual([dtr.format, dtr.width, dtr.height, dtr.channels], ["png", 512, 512, 4]);
+  assert.ok(readFileSync("public/dtr-logo.png").byteLength < 160_000, "optimized DTR logo stays below 160 KB");
   assert.equal(createHash("sha256").update(original).digest("hex"), "cef73e03f73d94364c8e1d5a48949746b53d97583188d27cc6e0ae4b538c6666");
   assert.equal(createHash("sha256").update(readFileSync("public/peso-mark.png")).digest("hex"), "1d70503fd35264a6765601816432db9d8ef0b77a0cfb37f1b8d30737966923df");
   await assertCircularPng(readFileSync("src/app/icon.png"), 64);

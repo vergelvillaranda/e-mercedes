@@ -22,13 +22,14 @@ export type RecordDetailSection = {
  * network request or implicit permission check; the server owns disclosure.
  */
 export function RecordDetailDialog({ triggerLabel, trigger, title, description,
-  status, notice, sections, unavailable = false, presentation = "dialog", actionMenu = false,
+  status, notice, sections, unavailable = false, presentation = "dialog", actionMenu = false, footerActions,
 }: {
   triggerLabel: string; trigger?: ReactNode; title: string; description: string;
   status?: ReactNode; notice?: ReactNode; sections: readonly RecordDetailSection[];
   unavailable?: boolean;
   presentation?: "dialog" | "drawer";
   actionMenu?: boolean;
+  footerActions?: (close:()=>void)=>ReactNode;
 }) {
   const id = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -72,7 +73,8 @@ export function RecordDetailDialog({ triggerLabel, trigger, title, description,
               </dl>
             </section>)}</MotionSurface>}
       </div>
-      <div className="flex shrink-0 justify-end border-t bg-card p-4">
+      <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t bg-card p-4">
+        {!unavailable&&footerActions?.(()=>setOpen(false))}
         <Close render={<Button type="button" variant="outline" />}>Back to records</Close>
       </div>
     </Content>

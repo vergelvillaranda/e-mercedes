@@ -1,8 +1,11 @@
 # Database foundation — Prompt 04
 
-This phase defines storage, migrations and bootstrap data only. It does not
-authenticate requests, enforce permissions, implement audit writers, or expose
-database endpoints. The shell remains public and must not receive real records.
+Prompt 04 defines storage, migrations and bootstrap data. Prompt 05 now adds
+server-side authentication/authorization and security audit writers; see
+[authentication architecture](authentication.md). Business records and public
+database endpoints remain unimplemented. Existing migrations are unchanged.
+TUPAD now has an **isolated-only persistence candidate**, described below;
+it is not part of the active schema entry point, migration journal or UI.
 
 ## Identity and tables
 
@@ -85,9 +88,8 @@ use the central typed vocabulary and validate trusted audit writes.
 `src/db/catalog.ts` is the canonical database vocabulary: five system roles,
 64 permissions and ten program keys. Permission resources use underscores
 (`job_seekers`, `job_referrals`), `search.use`, and `audit.view`.
-The shell's older navigation metadata (`search.view`, `job-seekers.view`,
-`job-referrals.view`, `audit-logs.view`) is NOT access control; align it with
-this catalog in Prompt 06 without renaming routes or changing the UI.
+Prompt 05 aligns shell navigation metadata with this catalog without renaming
+routes. Navigation filtering is UX; server policy enforces grants and scope.
 
 Defaults apply **only when a role is first inserted by the seed**:
 
@@ -172,8 +174,9 @@ storage. No credentials are checked in. Needed now:
   omitted means verified TLS, `verify-full` is explicit verified TLS. Use
   `sslmode=disable` only for a non-production loopback local database.
 
-Supabase public URL/publishable key and server-only service-role key are reserved
-for Prompt 05, unused here. The service-role key is NOT a PostgreSQL URL.
+Supabase public URL/publishable key are used by Prompt 05 Auth. Privileged
+Supabase API credentials are not normal runtime configuration; the local-only
+bootstrap prompts for a secret API key. An API key is NOT a PostgreSQL URL.
 
 Next loads runtime env automatically. CLI commands use Next's `@next/env`
 loader with quiet logging, development mode unless NODE_ENV=production, and
@@ -226,8 +229,10 @@ user messages. Never expose raw PostgreSQL errors, queries, URLs or credentials.
 
 ## RLS and deployment gate
 
-No RLS policies or application authorization are implemented. RLS enablement
-is deliberately deferred: private/unexposed schema plus revoked browser-role
+No RLS policies are implemented. Application authorization now uses the existing
+Supabase verified identity, ACTIVE profile, actual-grant RBAC and program scope;
+see [authentication](authentication.md). RLS enablement is deliberately deferred:
+private/unexposed schema plus revoked browser-role
 privileges is the interim boundary, not an assertion that the app is secure.
 Audit all seven tables and future business tables with Prompts 05–06. Decide
 how verified JWT identity reaches DB queries; owner/BYPASSRLS connections do
@@ -239,10 +244,249 @@ Future migrations creating tables/functions must explicitly revoke unwanted
 privileges. Schema-local default revokes cannot override globally inherited
 default grants in PostgreSQL; do not change Supabase-wide defaults here.
 Never grant browser roles schema USAGE/expose `app` before a reviewed RLS design.
-Trusted DB operators remain privileged, and identity has not been integrated
-into the public shell. No records may be connected to UI endpoints yet.
+Trusted DB operators remain privileged; server identity checks do not constitute
+database-level JWT/RLS integration. No live business records may be connected to
+UI write endpoints before the documented activation gates are approved.
 
 References: [Supabase identity profiles](https://supabase.com/docs/guides/auth/managing-user-data),
 [connections and pooling](https://supabase.com/docs/guides/database/connecting-to-postgres),
 [API exposure](https://supabase.com/docs/guides/api/securing-your-api), and
 [Drizzle migrations](https://orm.drizzle.team/docs/drizzle-kit-generate).
+
+## TUPAD persistence candidate — not activated
+
+`src/features/tupad/persistence/` contains a candidate Drizzle model, SQL
+migration, validation/field matrix, column-right matrix, repository, service and
+Create/Edit Server Action boundaries. The schema is deliberately **not exported
+by `src/db/schema/index.ts` or enrolled in `drizzle/meta/_journal.json`**.
+The actions use the existing verified-user guard, strict input/Origin checks and
+transactional service, but their application database binding deliberately fails
+closed as unavailable. No application UI calls them; no live connection fallback
+or environment-based enable switch exists. Only the isolated Next test build
+replaces this connector and identity provider. Synthetic UI remains in-memory.
+These proposed limits are testable engineering defaults, not approved office
+policy. No online Supabase migration, write, grant or credential change is authorized.
+
+### Proposed field model
+
+One `app.tupad_participations` row represents a participation/source occurrence,
+not a unique person. PDF §§5.3, 7.2 and 7.3 supply the business fields; the existing
+19-field demo matrix supplies provisional UI limits. Empty optional strings are
+stored as NULL. No invented sex enumeration, contact format, age/future-birthdate
+restriction, batch parsing or status-transition formula is imposed.
+
+| Form field / DB column | Proposed storage | New manual application | Historical registry / payroll |
+| --- | --- | --- | --- |
+| TUPAD ID / tupad_id | varchar(120) | Provisionally required | Nullable; never generate an official ID |
+| First name / first_name | varchar(120) | Provisionally required | Nullable; never split an unsplit name by guessing |
+| Middle name / middle_name | varchar(120) | Optional | Nullable |
+| Last name / last_name | varchar(120) | Provisionally required | Nullable |
+| Extension name / extension_name | varchar(120) | Optional | Nullable |
+| Sex / sex | varchar(120) | Optional free text | Nullable |
+| Birthdate / birthdate | date, YYYY-MM-DD string | Optional valid calendar date | Nullable; invalid supplied dates require review |
+| Contact number / contact | varchar(80) | Optional text | Nullable |
+| Street / street | varchar(240) | Optional | Nullable |
+| Barangay / barangay | varchar(120) | Optional | Nullable |
+| Municipality / municipality | varchar(120) | Optional; no automatic locality | Nullable |
+| Province / province | varchar(120) | Optional; no automatic locality | Nullable |
+| Batch / Period / batch_period | varchar(120) | Optional, unparsed | Nullable; preserve source value |
+| Status / status | app.tupad_status | Required; Pending/Approved/Released/Completed only | System-derived by approved historical rule below |
+| Days worked / days_worked | integer, 0–999999 proposed | Optional | Registry NULL; payroll nullable, validate if supplied |
+| Daily wage / daily_wage | exact numeric string | Optional | Registry NULL; payroll nullable |
+| Total amount / total_amount | exact numeric string | Optional; independent of status | Registry NULL; payroll nullable; controls historical classification |
+| Source file / source_file | varchar(240) | Rejected from ordinary manual payload | Required, system-managed exact label |
+| Source sheet / source_sheet | varchar(240) | Rejected from ordinary manual payload | Required, system-managed exact label, including original spacing |
+
+`full_name` (varchar(500)) is composed from manual name parts. A historical
+`originalFullName` input (proposed maximum 240) preserves an unsplit source name
+instead. Name-part reconciliation when both forms exist is still an owner/source
+mapping decision. Both representations can be retained without guessing.
+
+Monetary columns use unconstrained PostgreSQL `numeric`, returned as **strings**,
+with checks for non-negative finite values, at most 12 integer digits and at most
+2 fractional digits. This deliberately rejects excess scale rather than letting
+`numeric(14,2)` silently round before a CHECK can examine the original scale.
+These are proposed bounds/precision, not approved payroll policy. No JavaScript
+floating-point arithmetic, wage multiplication or payroll-release inference occurs.
+[PostgreSQL numeric behavior](https://www.postgresql.org/docs/17/datatype-numeric.html).
+
+Technical fields are separate from editable business fields:
+
+- `id`: internal generated UUID PK, not an official TUPAD identifier.
+- `origin`: MANUAL / HISTORICAL_REGISTRY / HISTORICAL_PAYROLL, technical lineage
+  kinds, **not additional official statuses**.
+- `submission_id`: required UUID for manual idempotency; unique; NULL for history.
+  The same submission cannot produce two records. This is not person deduplication.
+- Imported rows require `source_row` (positive worksheet row),
+  `source_artifact_sha256` (original bytes' lowercase SHA-256), `import_run_id`
+  (UUID), plus source file/sheet. A future trusted importer derives these values;
+  ordinary forms cannot assert them. File/sheet labels are metadata, never file
+  paths to open. No spreadsheet parser/upload/storage workflow is implemented.
+- `(source_artifact_sha256, source_sheet, source_row)` is unique, preventing replay
+  of the same source occurrence even with a new run ID or renamed file. Changed
+  file bytes, renamed tabs, cross-file overlap and legitimate repeated participation
+  need reviewed reconciliation; this key does not solve person/entity deduplication.
+- `created_by` / `updated_by`: verified app profile UUID FKs with RESTRICT;
+  `created_at` / `updated_at`: database timestamps; `version`: positive integer
+  maintained by the update trigger. Identity, creation metadata and provenance
+  cannot be changed through an ordinary UPDATE.
+
+There is **no unique constraint on names, contact, birthdate, TUPAD ID or
+TUPAD ID+batch**. An internal submission/source identity is unique; a beneficiary
+can have multiple legitimate participations. The demo now also permits repeated
+TUPAD IDs, prevents submission-key replays and identifies participation actions
+unambiguously. Its 17 manual controls exclude source file/sheet; authorized
+details retain those references, and demo edits preserve them unchanged.
+Official identifier scope and duplicate-review workflow need owner approval.
+
+### Historical classification and correction boundary
+
+Approved owner interpretation of PDF §7.3 is preserved:
+
+- Valid positive computed total present → Released.
+- Computed total absent/missing → Pending, without guessing wages or days.
+- Zero → review required; do not persist an automatically classified row yet.
+- Negative, malformed or out-of-proposed-range/precision → validation failure
+  requiring source review; never auto-Released.
+- Registry-only history retains NULL payroll figures; supplied payroll figures in
+  a registry-only intake are referred for review instead of reclassifying origin.
+- Worksheet labels, including PAYROLL and DIDNT WORK, never determine status.
+  No separate payment-evidence prerequisite is added.
+
+The internal `acceptHistorical` seam accepts already-mapped **synthetic test**
+inputs, not actual spreadsheets. Ordinary manual editing of historical rows is
+refused pending a separately approved correction/reclassification workflow.
+Uncertain rows are returned for review without persisting a guessed status;
+an actual quarantine/review store is not implemented. Source originals, snapshot
+policy, file custody and actual historical source inventory remain approval gates.
+
+### Server, transaction, audit and least-privilege contract
+
+The service requires an injected Drizzle connection and trusted
+`getVerifiedUser`. It has no default connection/environment fallback. Future
+integration must bind the existing server-side `requireUser`/verified Supabase
+`getUser`, never accept identity, role, assignments, actors or authorization
+context from client input. Each call reloads ACTIVE profile, actual database
+grants and program assignments and invokes the existing policy: TUPAD view plus
+the requested create/update/import permission. SUPER_ADMIN bypasses assignment
+only, never a missing grant. No Auth/RBAC implementation is replaced.
+
+Each operation uses a repeatable-read transaction. A profile share lock prevents
+disable/role reassignment from committing through a write in progress. Grant and
+assignment changes are a consistent fresh snapshot per call: an already
+authorized in-flight operation can finish before a concurrent revocation;
+new requests recheck. Immediate cancellation of every in-flight grant change
+is not claimed. Updates also compare `expectedVersion`; conflicts/serialization
+failures return a fixed category, never silently overwrite or automatically retry.
+[PostgreSQL row locking](https://www.postgresql.org/docs/17/explicit-locking.html),
+[Drizzle transactions](https://orm.drizzle.team/docs/transactions).
+
+CREATE/UPDATE/IMPORT append an actor-bound audit event **in the same transaction**.
+Audit failure rolls back the record and version. Metadata contains only fixed
+source and version; old/new beneficiary snapshots, names, contacts, source labels,
+request objects and provider/database diagnostic objects are not copied. The
+required historical/financial change-detail audit policy still needs approval.
+Existing append-only audit triggers remain in force. Error results contain only
+fixed categories: validation, denied, duplicate, not_found, conflict,
+review_required, unavailable. No raw SQLSTATE message/query/parameter/cause is logged.
+
+Lists use allowlisted sort columns/direction, literal escaped search across
+summary fields, UUID tie-breaking, bounded page number and page sizes 10/20/50.
+Only summary DTOs are returned; birthdate/contact/money/provenance are excluded
+from list results. Authorized detail access returns an explicit field projection.
+No full-row serialization or generic CRUD endpoint exists. Deep-pagination/count
+cost and any wider searchable-field disclosure require measured/approved review.
+
+`actions.ts` exports Create/Edit only. It authenticates through the existing
+requireUser, rejects unknown actor/permission/provenance keys, and delegates
+ACTIVE profile/grant/program checks plus expected-version/audit handling to the
+service. Successful action DTOs contain only id/version. Next's built-in Origin
+protection remains intact; the action additionally requires a valid same-Host
+HTTP(S) Origin and rejects cross-site fetch metadata. Missing Origin fails
+closed. No forwarded-host or wildcard bypass is added; a reverse proxy with a
+different external authority requires separately reviewed configuration.
+
+`privileges.ts` records the exact proposed column capability matrix:
+
+- Existing Auth SELECT columns and UPDATE(profiles.last_login_at) remain necessary
+  for policy lookup/profile locking. No catalog/grant/program writes are needed.
+- TUPAD SELECT: detail/summary fields and created_at for ordering, **not** internal
+  submission/hash/source-row/run/actor metadata. INSERT: the 31 explicit
+  Drizzle columns, including DEFAULT-filled fields. UPDATE: 19 named editable/
+  derived fields including updated_by, excluding identity/provenance/version/
+  timestamps. Trigger updates require no direct client timestamp/version grants.
+- Existing 12-column audit INSERT only; no SELECT/RETURNING/mutations.
+- app schema and status type USAGE; no ownership, role membership, grant options,
+  CREATE, TEMP, DELETE, TRUNCATE, private function EXECUTE or future-object rights.
+  Migration objects remain maintenance-owned; new table/type/function access is
+  revoked from PUBLIC and API roles in the same creation transaction.
+
+These SQL rights remain service capabilities, **not row-level end-user policy**.
+A compromised runtime can use its allowed columns across rows and could forge
+allowed INSERT actor/timestamp/provenance values; the trusted service boundary
+remains essential. Private schema/API-role revocations are not a new JWT/RLS design.
+No live role/ACL provisioning is included or authorized.
+
+### Isolated verification and remaining activation gates
+
+The opt-in harness is `tests/tupad-persistence/isolated.integration.ts`. It refuses
+normal invocation, never loads `.env`, clears DB/Supabase variables in its own
+process, and has no URL or environment-selected target. It independently checks
+the fixed retained container's image/purpose, no network/published ports, task-only
+mounts and private socket parent; PostgreSQL cluster marker, database, login and
+Unix-only transport are checked before writes. Each execution creates a **fresh**
+fixture database and separate random-password maintenance/runtime roles; it does
+not overwrite the retained LP database. Foundation migrations/seed run only in
+that new synthetic fixture. The auth.users prerequisite is a UUID stub, not real
+Supabase Auth. The candidate migration runs in one maintenance transaction, not
+through the online journal. No credential plaintext or raw driver errors are saved.
+Fixture role password verifiers remain only inside the private disposable cluster.
+
+Run only after separately verifying and starting that exact disposable container:
+
+```bash
+env -u NODE_TEST_CONTEXT node --conditions=react-server --import tsx \
+  tests/tupad-persistence/isolated.integration.ts --isolated-tupad
+```
+
+For real Next action POST verification, first build the standalone
+`tests/tupad-persistence/next-fixture` with `TUPAD_ACTION_FIXTURE=isolated-only`,
+`NEXT_TELEMETRY_DISABLED=1` and `next build --webpack`, then add `--next-actions`
+to the opted-in harness command. The harness checks build freshness and refuses
+an occupied port; it starts a new loopback-only Next server at 127.0.0.1:4320
+with an allowlisted environment containing only synthetic runtime credentials.
+Build-time webpack replacement is confined to this test config; the normal
+application's Next config/verified-user guard are unchanged. Cookies identify
+synthetic fixture users only: **authentication is mocked**, not Supabase-verified.
+Actual action compilation/POST/Origin handling, actual SQL permissions, service
+validation, concurrency and atomic auditing are not replaced. The normal preview
+browser suite remains separate at port 4318. No traces/screenshots/storage-state
+or plaintext credential artifacts are recorded, and owned test processes close
+afterward. This verifies a compiled isolated fixture, not the production workspace
+or a genuine provider session/pooler/TLS integration.
+
+No automatic container/image download, production connection or privileged OS
+installation occurs. The harness retains synthetic data for review; the operator
+returns the container to its original stopped state after verification. Changed
+socket/storage/container identities require a newly reviewed isolation target,
+not an arbitrary connection-string override. The fixture uses Unix sockets;
+it does **not** certify Supabase TLS/poolers or real-authenticated Next requests.
+
+Before live integration, obtain explicit approval for:
+
+1. Required/optional field matrix, name/source mapping and original-name precedence,
+   text/contact/sex/date conventions, days/money bounds and precision, manual status
+   transitions and any financial edit restrictions. Current demo limits remain provisional.
+2. Official TUPAD identifier scope, participation/batch definitions and duplicate/
+   replay/corrected-file reconciliation; never enforce one participation per person.
+3. Zero/invalid historical total review, source custody, correction/import preview,
+   reconciliation/quarantine and audit detail/retention/archive policies. No hard
+   delete/purge/import is enabled by this candidate.
+4. Exact live migration SQL/snapshot/journal enrollment, provider-managed Auth FK
+   authority, backup/rollback/acceptance procedure and target. Do not copy this
+   isolated auth.users stub or fixture role provisioning to Supabase.
+5. Least-privilege runtime provisioning/secret separation and custom-role pooler/TLS
+   validation. Existing online elevated-runtime findings are not remediated here.
+6. A separately authorized isolated real-Auth/Next integration test and reviewed
+   server endpoint binding to requireUser, validation, minimized DTOs and this
+   service. Keep the working synthetic preview until those gates pass.

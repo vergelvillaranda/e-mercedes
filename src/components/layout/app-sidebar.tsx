@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavigationLink as Link } from "./navigation-link";
 import { PesoBrand } from "@/components/branding/peso-brand";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarNavigation } from "./sidebar-navigation";

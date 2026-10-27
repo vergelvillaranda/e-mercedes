@@ -6,6 +6,7 @@ if (readdirSync(fixture).some(name => /^\.env(?:\.|$)/.test(name))) throw new Er
 mkdirSync(fixture + "/public", { recursive: true });
 for (const name of ["favicon.ico", "icon.png", "apple-icon.png"]) copyFileSync("src/app/" + name, fixture + "/app/" + name);
 copyFileSync("public/peso-mark.png", fixture + "/public/peso-mark.png");
+copyFileSync("public/dtr-logo.png", fixture + "/public/dtr-logo.png");
 // Operator-supplied, approved decorative Settings image; no generated substitute.
 copyFileSync("public/church1.png", fixture + "/public/church1.png");
 // Keep Bricolage in the isolated build without making a Google/network request.

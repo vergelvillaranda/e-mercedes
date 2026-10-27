@@ -2,6 +2,7 @@
 
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { ArrowUpRight, Files, GraduationCap, Send, UsersRound } from "lucide-react";
 import { MotionSurface } from "@/components/motion/surface";
 import type { ProgramKey } from "@/db/catalog";
@@ -51,7 +52,7 @@ export function CrossProgramAnalytics({ programs, activity, period = "all" }: { 
         <p className="mt-1 text-xs text-muted-foreground">Safe module destinations only. No beneficiary identifiers or raw records.</p>
         <div className="mt-4"><label htmlFor="analytics-date-coverage" className="text-xs font-medium">Usable-date coverage: {total ? `${dated} of ${total} records` : "No recorded population"}</label>
           {total > 0 && <progress id="analytics-date-coverage" value={dated} max={total} className="analytics-coverage mt-2 h-2 w-full accent-primary" />}</div>
-        <nav aria-label="Authorized program navigation" className="mt-3 grid gap-1 sm:grid-cols-2">{programs.map(program => <a key={program.program} href={program.href} className="flex min-w-0 items-start justify-between gap-2 rounded-lg p-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><span className="min-w-0 text-sm font-medium">{program.label}<span className="mt-0.5 block text-xs font-normal text-muted-foreground">{program.total === null ? "Period unavailable" : `${program.total} ${program.unit}`}</span></span><ArrowUpRight className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /></a>)}</nav>
+        <nav aria-label="Authorized program navigation" className="mt-3 grid gap-1 sm:grid-cols-2">{programs.map(program => <Link key={program.program} href={program.href} prefetch={false} className="flex min-w-0 items-start justify-between gap-2 rounded-lg p-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><span className="min-w-0 text-sm font-medium">{program.label}<span className="mt-0.5 block text-xs font-normal text-muted-foreground">{program.total === null ? "Period unavailable" : `${program.total} ${program.unit}`}</span></span><ArrowUpRight className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /></Link>)}</nav>
       </div>{period === "all" && <AnalyticsPanel panel={trend} />}</div></details>
   </section>;
 }

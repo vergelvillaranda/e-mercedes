@@ -1,4 +1,4 @@
-import { RecordsLoading } from "@/components/records/data-table";
+import { RecordsLoading } from "@/components/records/records-loading";
 
 export default function Loading() {
   return <RecordsLoading label="Loading Job Seekers records" />;

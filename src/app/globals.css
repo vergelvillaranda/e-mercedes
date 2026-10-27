@@ -253,6 +253,100 @@
   border-color: var(--glass-border);
   box-shadow: var(--surface-shadow);
 }
+.dtr-logo-frame {
+  border: 1px solid #ffffffb8;
+  border-radius: 0.9rem;
+  background: linear-gradient(145deg, #ffffff, #f3faf5);
+  box-shadow: 0 5px 16px #102d1c1f, inset 0 1px 0 #ffffff;
+}
+.dtr-logo-frame img { transform: scale(1.04); }
+
+/* Full-load brand reveal. It is compositor-only, never intercepts input, and
+ * the client component removes it after the animation completes. */
+.app-opening {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, #ffffff 0 9rem, transparent 21rem),
+    linear-gradient(145deg, #f4faf6, #e5f2e9 52%, #f9f7f3);
+  animation: app-opening-exit 1.85s var(--motion-ease) both;
+}
+.app-opening-glow {
+  position: absolute;
+  width: min(38rem, 92vw);
+  aspect-ratio: 1;
+  border: 1px solid #07883a24;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffffb8, #d8eee04d 45%, transparent 70%);
+  animation: app-opening-breathe 1.15s ease-out both;
+}
+.app-opening-content { position: relative; display: grid; justify-items: center; }
+.app-opening-mark {
+  position: relative;
+  width: clamp(9.5rem, 28vw, 11.5rem);
+  filter: drop-shadow(0 18px 24px #074d2421);
+  animation: app-opening-mark 760ms var(--motion-ease) both;
+}
+.app-opening-mark img { display: block; width: 100%; height: auto; }
+.app-opening-pulse {
+  position: absolute;
+  inset: 13% 10% 8%;
+  z-index: -1;
+  border: 2px solid #088b3a5e;
+  border-radius: 50%;
+  animation: app-opening-ring 1.1s 260ms ease-out both;
+}
+.app-opening-copy { margin-top: 1rem; text-align: center; animation: app-opening-copy 600ms 280ms var(--motion-ease) both; }
+.app-opening-copy p { color: #075f2b; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.015em; }
+.app-opening-copy span { display: block; margin-top: 0.25rem; color: #3f6550; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
+.app-opening-progress {
+  width: 7.5rem;
+  height: 2px;
+  margin-top: 1.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #0a7f3730;
+}
+.app-opening-progress::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #07883a, #34a85e);
+  transform-origin: left;
+  animation: app-opening-progress 1.1s 340ms var(--motion-ease) both;
+}
+@keyframes app-opening-exit {
+  0%, 72% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes app-opening-mark {
+  0% { opacity: 0; transform: translateY(0.8rem) scale(0.82); }
+  65% { opacity: 1; transform: translateY(-0.2rem) scale(1.035); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes app-opening-copy {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes app-opening-ring {
+  from { opacity: 0.75; transform: scale(0.72); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+@keyframes app-opening-breathe {
+  from { opacity: 0; transform: scale(0.78); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes app-opening-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
 /* Selected surfaces only; dense tables/forms remain opaque. A bounded static
  * background makes frosting visible without animating expensive filter layers. */
 @supports (backdrop-filter: blur(1px)) {
@@ -294,6 +388,12 @@
 .workspace-topbar { border: 1px solid color-mix(in srgb, var(--input) 65%, var(--card)); border-radius: 1rem; margin: 0.75rem 1rem 0; }
 .workspace-search { background: var(--card); box-shadow: inset 0 1px 0 #ffffff; border-color: var(--input); }
 .workspace-search:hover, .workspace-search:focus-visible { border-color: var(--primary); }
+/* Comfortable mobile header targets, even with a mouse/pen attached. Keep
+ * breadcrumbs shrinkable; action icons must never squeeze or overlap. */
+@media (max-width: 767px) {
+  .workspace-topbar button, .workspace-topbar .workspace-search { min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0; }
+  .workspace-topbar > div:last-child { flex-shrink: 0; }
+}
 .sidebar-surface { background: linear-gradient(148deg, transparent 48%, #ffffff0d 48.15%, transparent 74%), linear-gradient(145deg, #8f313edb, #651e2de8 62%, #4c293de8), var(--brand-winery); }
 .sidebar-link[aria-current="page"] { border: 1px solid #ffffff66; background: #ffffff26; box-shadow: inset 0 1px 0 #ffffff1f, 0 2px 10px #35141812; }
 .sidebar-link[aria-current="page"]:hover { background: #ffffff36; }
@@ -517,6 +617,24 @@
  * reading surface; frosting is limited to the surrounding static panels. */
 .tupad-management .type-page-title { font-size: clamp(1.35rem, 2.4vw, 1.875rem); letter-spacing: -0.035em; }
 .tupad-directory .records-toolbar input, .tupad-directory .records-toolbar select { min-height: 2.75rem; background-color: var(--card); }
+.tupad-directory { container: records-directory / inline-size; }
+.records-toolbar.records-toolbar--directory { display: grid; min-width: 0; gap: 1rem; padding: 0; box-shadow: none; }
+.records-directory-search { display: grid; min-width: 0; gap: 0.75rem; }
+.records-directory-search > div { width: 100%; }
+.records-directory-search input { height: 2.75rem; }
+.records-directory-search .relative > svg { top: 50%; transform: translateY(-50%); }
+.records-directory-search .relative > button { top: 50%; transform: translateY(-50%); }
+.records-directory-filter-toggle { min-height: 2.75rem; justify-self: start; }
+.records-directory-filters { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.records-directory-filter { display: grid; min-width: 0; align-content: start; gap: 0.5rem; }
+.records-directory-filter > label { min-height: 1.125rem; line-height: 1.5; }
+.records-directory-select { position: relative; min-width: 0; }
+.records-directory-select-input { appearance: none; width: 100%; min-width: 0; height: 2.75rem; border: 1px solid var(--input); border-radius: 0.625rem; padding: 0.625rem 2.5rem 0.625rem 0.875rem; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.875rem; line-height: 1.5; text-overflow: ellipsis; outline: none; }
+.records-directory-select-input:focus-visible { border-color: var(--ring); outline: 2px solid var(--ring); outline-offset: 2px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent); }
+.records-directory-select-icon { position: absolute; top: 50%; right: 0.875rem; width: 1rem; height: 1rem; transform: translateY(-50%); pointer-events: none; color: var(--muted-foreground); }
+@container records-directory (min-width: 32rem) { .records-directory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container records-directory (min-width: 64rem) { .records-directory-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .records-directory-select-input { font-size: 1rem; } }
 .tupad-directory-table { overflow: hidden; border-radius: 0.875rem; background-color: var(--card); }
 .tupad-directory-table [data-slot=table] { min-width: 58rem; }
 .tupad-directory-table [data-slot=table-head] { height: 3rem; white-space: nowrap; }
@@ -536,29 +654,35 @@
 .tupad-entry-form .record-form-actions { bottom: -1.25rem; padding-top: 0.875rem; padding-bottom: max(0.875rem, env(safe-area-inset-bottom)); }
 /* Opt-in guided TUPAD entry. Header/progress/footer never overlap the single
  * independently scrolling form body. Inputs stay opaque for reliable contrast. */
-.tupad-create-drawer { height: 100dvh; max-height: 100dvh; border-color: var(--glass-border); background: var(--card); box-shadow: -20px 0 70px #4d283326; }
-@supports (backdrop-filter: blur(1px)) { .tupad-create-drawer { background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(16px); } }
-.record-wizard-header { padding: 1.5rem 3.5rem 1.25rem 1.5rem; border-bottom: 1px solid var(--border); background: linear-gradient(110deg, #bfd9dc40, #ffffff45 60%, #e3b8c124); }
-.record-wizard-header [data-slot=sheet-title] { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; }
+.tupad-create-drawer { --wizard-tint: var(--brand-pastel); --wizard-surface: color-mix(in srgb, var(--card) 88%, var(--wizard-tint)); --wizard-border: color-mix(in srgb, var(--wizard-tint) 60%, var(--border)); height: 100dvh; max-height: 100dvh; border-color: var(--wizard-border); background: var(--wizard-surface); box-shadow: -20px 0 70px #4d283326; }
+.dark .tupad-create-drawer { --wizard-tint: var(--accent); }
+@supports (backdrop-filter: blur(1px)) { .tupad-create-drawer { background: color-mix(in srgb, var(--wizard-surface) 96%, transparent); backdrop-filter: blur(8px); } }
+.record-wizard-header { padding: 1.5rem 3.5rem 1.25rem 1.5rem; border-bottom: 1px solid var(--wizard-border); background: linear-gradient(110deg, color-mix(in srgb, var(--wizard-tint) 62%, var(--card)), color-mix(in srgb, var(--card) 88%, var(--dusty-rose))); }
+.record-wizard-header [data-slot=sheet-title] { color: var(--primary); font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; }
 .record-wizard-header [data-slot=sheet-description] { margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.6; }
 .record-wizard-icon { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 16px; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 15%, transparent); }
-.record-wizard-progress { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--card) 75%, transparent); }
+.record-wizard-progress { padding: 1rem 1.5rem; border-bottom: 1px solid var(--wizard-border); background: color-mix(in srgb, var(--card) 80%, var(--wizard-tint)); }
 .record-wizard-step { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 40px; border-radius: 10px; padding: 0.375rem; text-align: left; font-size: 12px; color: var(--muted-foreground); }
 .record-wizard-step:disabled { opacity: 0.7; cursor: not-allowed; }
 .record-wizard-step[aria-current=step] { background: color-mix(in srgb, var(--primary) 9%, var(--card)); color: var(--primary); font-weight: 650; }
-.record-wizard-step-number { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--muted); border: 1px solid var(--border); }
+.record-wizard-step-number { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--wizard-tint) 45%, var(--card)); border: 1px solid var(--wizard-border); }
 .record-wizard-step[aria-current=step] .record-wizard-step-number { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
 .record-wizard-body { padding: 1.5rem; scrollbar-gutter: stable; scroll-padding-block: 1.5rem; }
-.record-wizard-body fieldset { min-width: 0; }
-.record-wizard-body legend { margin-bottom: 1rem; padding-bottom: 0.5rem; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+.record-wizard-body fieldset { min-width: 0; padding: 0.75rem 0; border: 0; border-radius: 0; background: transparent; }
+.record-wizard-body legend { width: auto; margin-bottom: 0.75rem; padding: 0 0.375rem; border: 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--primary); }
 .record-wizard-body input, .record-wizard-body select { min-height: 46px; width: 100%; min-width: 0; font-size: 14px; background: var(--card); border-radius: 10px; }
 .record-wizard-body [aria-invalid=true] { border-color: var(--destructive); }
-.record-wizard-notice { display: flex; align-items: flex-start; gap: 0.625rem; margin: 0 0 1.5rem; padding: 0.875rem; border: 1px solid var(--border); border-radius: 12px; font-size: 12px; line-height: 1.6; color: var(--muted-foreground); background: color-mix(in srgb, var(--accent) 70%, transparent); }
-.record-wizard-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid var(--border); padding: 1rem 1.5rem max(1rem, env(safe-area-inset-bottom)); background: var(--card); box-shadow: 0 -6px 18px #24485405; }
+.record-wizard-body [id$="-error"] { min-height: 1rem; font-size: 12px; }
+.record-wizard-body select { border-color: var(--wizard-border); background-image: linear-gradient(110deg, color-mix(in srgb, var(--wizard-tint) 22%, var(--card)), var(--card)); box-shadow: 0 2px 8px #24485406; }
+.record-wizard-body select:focus-visible { border-color: var(--primary); }
+.record-wizard-body fieldset:has(select) { padding: 1rem; border: 1px solid var(--wizard-border); border-radius: 14px; background: color-mix(in srgb, var(--wizard-tint) 30%, var(--card)); }
+.record-wizard-notice { display: flex; align-items: flex-start; gap: 0.625rem; margin: 0 0 1.5rem; padding: 0.875rem; border: 1px solid var(--wizard-border); border-radius: 12px; font-size: 12px; line-height: 1.6; color: var(--info-foreground); background: color-mix(in srgb, var(--info) 80%, var(--wizard-tint)); }
+.record-wizard-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid var(--wizard-border); padding: 1rem 1.5rem max(1rem, env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 88%, var(--wizard-tint)); box-shadow: 0 -6px 18px #24485405; }
 .record-wizard-footer > button:first-child { margin-right: auto; }
 .record-wizard-footer button { min-height: 44px; }
 .record-wizard-review { display: grid; gap: 1rem; }
-.record-wizard-review section { border: 1px solid var(--border); border-radius: 16px; padding: 1rem; background: color-mix(in srgb, var(--card) 90%, transparent); }
+.record-wizard-review section { border: 1px solid var(--wizard-border); border-radius: 16px; padding: 1rem; background: color-mix(in srgb, var(--card) 90%, transparent); }
+.record-wizard-review h4 { color: var(--primary); }
 .record-wizard-review-intro { display: flex; align-items: flex-start; gap: 0.625rem; margin-bottom: 0.5rem; font-size: 0.8125rem; line-height: 1.6; color: var(--muted-foreground); }
 .record-wizard-review-disclaimer, .record-wizard-program-note p { width: 100%; font-size: 0.75rem; line-height: 1.7; color: var(--muted-foreground); }
 .record-wizard-program-note { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; padding: 0.875rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
@@ -566,6 +690,7 @@
 .record-wizard-error-summary { margin-bottom: 1.25rem; border-left: 3px solid var(--destructive); border-radius: 10px; padding: 0.875rem; background: color-mix(in srgb, var(--destructive) 6%, var(--card)); color: var(--destructive); font-size: 0.8125rem; line-height: 1.6; }
 .record-wizard-error-summary ul { margin-top: 0.375rem; display: grid; gap: 0.25rem; }
 @media (max-width: 639px) {
+  .tupad-create-drawer { background: var(--wizard-surface); backdrop-filter: none; }
   .record-wizard-header { padding: 1rem 3.25rem 1rem 1rem; }
   .record-wizard-header [data-slot=sheet-title] { font-size: 1.25rem; }
   .record-wizard-icon { width: 40px; height: 40px; border-radius: 13px; }
@@ -577,6 +702,11 @@
 }
 @media (prefers-reduced-motion: no-preference) { .record-wizard-progress-fill { transition: transform 180ms ease-out; } .record-wizard-step { transition: background-color 160ms ease, color 160ms ease; } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) { .tupad-create-drawer { background: var(--card); backdrop-filter: none; } }
+/* Fixed-position feedback: never blocks a link or shifts sidebar/table text. */
+.navigation-pending { position: absolute; inset-inline-end: 0.5rem; top: 50%; translate: 0 -50%; width: 0.5rem; height: 0.5rem; opacity: 0; pointer-events: none; }
+.navigation-pending[data-navigation-pending=true] { opacity: 1; }
+.navigation-pending-dot { display: block; width: 100%; height: 100%; border-radius: 50%; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) { .navigation-pending { transition: opacity 120ms ease; } .navigation-pending[data-navigation-pending=true] { transition-delay: 120ms; } }
 @media (max-width: 639px) {
   .tupad-primary-action { width: 100%; }
   .tupad-primary-action > button { width: 100%; min-height: 2.75rem; }
@@ -678,6 +808,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-opening { display: none; }
   *,
   *::before,
   *::after {

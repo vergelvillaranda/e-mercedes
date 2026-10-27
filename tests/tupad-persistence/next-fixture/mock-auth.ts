@@ -28,7 +28,7 @@ export async function requirePageAccess(href="/programs/tupad") {
   context.permissions=scope==="readonly"||scope==="viewer"?["tupad.view"]:scope==="denied"?[]:["tupad.view","tupad.import","tupad.create","tupad.update"];
   if(scope==="disabled")Object.assign(context.profile,{accountStatus:"DISABLED"});
   const rule=protectedRoutes[href];
-  if(!["full","readonly","unassigned","denied","disabled","manager","staff","admin","encoder","viewer"].includes(scope)||!rule?.program)redirect("/access-denied");
+  if(!["full","readonly","unassigned","denied","disabled","manager","reviewer","reopener","staff","admin","encoder","viewer"].includes(scope)||!rule?.program)redirect("/access-denied");
   try{assertProgramAccess(context,rule.program,rule.permission);}catch{redirect("/access-denied");}
   return context;
 }

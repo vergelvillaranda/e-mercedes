@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validFormFlow, fieldStep } from "../../src/lib/records/form-flow";
-import { TUPAD_CREATE_FIELDS, TUPAD_CREATE_FORM_SCHEMA, TUPAD_CREATE_STEPS, tupadCreateDefaults } from "../../src/features/tupad/management/create-form-model";
+import { TUPAD_CREATE_FIELDS, TUPAD_CREATE_FORM_SCHEMA, TUPAD_CREATE_STEPS, tupadCreateDefaults, tupadCreateReview } from "../../src/features/tupad/management/create-form-model";
 import { managedPersonalFields, managedValuesSchema, TUPAD_SOURCE_BATCHES } from "../../src/features/tupad/management/model";
 
 test("four-step flow covers every established field once and keeps review read-only",()=>{
@@ -26,4 +26,20 @@ test("dependent batches retain exactly four approved groups and reject year mism
   const values={...tupadCreateDefaults(),firstName:"Fictional",lastName:"Person",tupadId:"SYNTHETIC"};
   assert.equal(TUPAD_CREATE_FORM_SCHEMA.safeParse({...values,year:"2024"}).success,false);
   assert.ok(TUPAD_CREATE_FORM_SCHEMA.safeParse({...values,year:"2024",batchId:TUPAD_SOURCE_BATCHES[2].id}).success);
+});
+
+test("review uses the established step order and field labels without changing input",()=>{
+  const values={...tupadCreateDefaults(),firstName:"Fictional",dailyWage:"570.25",totalAmount:"0.01"};
+  const original={...values},sections=tupadCreateReview(Object.freeze(values));
+  assert.deepEqual(sections.map(({id,title,step})=>({id,title,step})),TUPAD_CREATE_STEPS.slice(0,-1).map(({id,title},step)=>({id,title,step})));
+  assert.deepEqual(sections.flatMap(section=>section.fields.map(({name,label})=>({name,label}))),TUPAD_CREATE_FIELDS.map(({name,label})=>({name,label})));
+  const fields=sections.flatMap(section=>section.fields);
+  assert.equal(fields.find(field=>field.name==="batchId")?.value,TUPAD_SOURCE_BATCHES[0].label);
+  for(const name of ["dailyWage","totalAmount","middleName","daysWorked"])assert.equal(fields.find(field=>field.name===name)?.value,values[name as keyof typeof values]);
+  assert.deepEqual(values,original);
+});
+
+test("review displays missing batch safely rather than inventing a batch",()=>{
+  const sections=tupadCreateReview({...tupadCreateDefaults(),batchId:""});
+  assert.equal(sections.flatMap(section=>section.fields).find(field=>field.name==="batchId")?.value,"Not provided");
 });

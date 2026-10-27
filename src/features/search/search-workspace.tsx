@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { DebouncedSearch, useDebouncedValue } from "@/components/records/debounced-search";
-import { RecordsLoading } from "@/components/records/data-table";
+import { RecordsLoading } from "@/components/records/records-loading";
 import { FeedbackState } from "@/components/feedback/feedback-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -68,7 +69,7 @@ export function SearchWorkspace({ modules }: { modules: readonly SearchModule[] 
         <p role="status" aria-live="polite" aria-atomic="true" className="type-helper">{data.total?`${(data.page-1)*data.pageSize+1}–${Math.min(data.page*data.pageSize,data.total)} of ${data.total} fictional results`:"No matching fictional results"}</p>
         {data.results.length?<ul className="divide-y rounded-lg border bg-card px-4">{data.results.map(row=><li key={row.key} className="min-w-0 space-y-2 py-4 wrap-anywhere">
           <div className="flex flex-wrap items-center gap-2"><Badge variant="secondary">{row.label}</Badge><span className="text-xs text-muted-foreground">{row.status} · Fictional record</span></div>
-          <h2 className="text-base font-medium"><a href={row.href} className="text-primary underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Open ${row.label} module for ${row.title}`}>{row.title}</a></h2>
+          <h2 className="text-base font-medium"><Link href={row.href} prefetch={false} className="text-primary underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Open ${row.label} module for ${row.title}`}>{row.title}</Link></h2>
           <p className="text-sm text-muted-foreground">{row.summary||"No additional demonstration details provided."}</p>
         </li>)}</ul>:<FeedbackState title="No matching records" description="Try another term or an authorized module filter."/>}
         <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><label htmlFor={`${id}-size`} className="text-sm">Results per page</label>

@@ -60,7 +60,7 @@ export async function runThemeAcceptance(page: Page, origin: string, scenario: (
         await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 250, 250)");
         if (route.includes("login=1")) {
           await expect(page.getByRole("complementary", { name: "PESO office identity" })).toHaveCSS("background-image", /linear-gradient/);
-          await expect(page.getByRole("img", { name: "PESO — Public Employment Service Office" })).toBeVisible();
+          await expect(page.getByRole("img", { name: "DTR — Daily Time Record" })).toBeVisible();
         }
         // Explicit synthetic-only visual evidence; no real accounts, records,
         // cookies, credentials, provider requests or saved browser state.

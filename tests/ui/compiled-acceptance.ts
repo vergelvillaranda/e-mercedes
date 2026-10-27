@@ -10,8 +10,8 @@ export async function runUiAcceptance(page: Page, origin: string, scenario: (nam
   await scenario("compiled PESO shell, metadata and real icon requests match derived assets", async () => {
     await page.setViewportSize({ width: 1440, height: 1000 }); await page.goto(origin + "/ui-preview");
     await expect(page).toHaveTitle("e-PESO Mercedes");
-    await expect(page.getByRole("complementary", { name: "Desktop workspace sidebar" }).getByRole("img", { name: "PESO — Public Employment Service Office" })).toBeVisible();
-    assert.ok(await page.getByRole("img", { name: "PESO — Public Employment Service Office" }).evaluate(el => (el as HTMLImageElement).naturalWidth > 0));
+    await expect(page.getByRole("complementary", { name: "Desktop workspace sidebar" }).getByRole("img", { name: "DTR — Daily Time Record" })).toBeVisible();
+    assert.ok(await page.getByRole("img", { name: "DTR — Daily Time Record" }).evaluate(el => (el as HTMLImageElement).naturalWidth > 0));
     const icons = await page.locator('link[rel="icon"]').evaluateAll(links => links.map(el => (el as HTMLLinkElement).href));
     assert.deepEqual(icons.map(url => new URL(url).pathname).sort(), ["/favicon.ico", "/icon.png"]);
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
@@ -94,7 +94,7 @@ export async function runUiAcceptance(page: Page, origin: string, scenario: (nam
   await scenario("compiled mobile shell, notification scrolling and reduced-motion behavior remain usable", async () => {
     await page.setViewportSize({ width: 375, height: 900 }); await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto(origin + "/ui-preview");
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Workspace navigation" }).getByRole("img", { name: "PESO — Public Employment Service Office" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Workspace navigation" }).getByRole("img", { name: "DTR — Daily Time Record" })).toBeVisible();
     await page.keyboard.press("Escape"); await expect(page.getByRole("button", { name: "Open navigation", exact: true })).toBeFocused();
     await bell().click(); assert.ok(await panel().evaluate(el => el.getBoundingClientRect().width <= innerWidth - 24));
     assert.ok(await panel().evaluate(el => parseFloat(getComputedStyle(el).animationDuration) <= 0.001));
@@ -103,7 +103,7 @@ export async function runUiAcceptance(page: Page, origin: string, scenario: (nam
   });
   await scenario("compiled login composition uses the actual brand and form without registration or network auth", async () => {
     await page.goto(origin + "/ui-preview?login=1");
-    await expect(page.getByRole("img", { name: "PESO — Public Employment Service Office" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "DTR — Daily Time Record" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sign in to your workspace", exact: true })).toBeVisible();
     await expect(page.getByLabel("Email address", { exact: true })).toBeVisible();
     await expect(page.getByText("Public registration is not available.", { exact: false })).toBeVisible();

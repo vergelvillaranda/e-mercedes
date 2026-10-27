@@ -93,7 +93,7 @@ test("compiled freshness checks use source contents, not restored/future filesys
   const root=mkdtempSync(path.join(tmpdir(),"e-peso-settings-fingerprint-"));
   try{
     for(const dir of ["src/app","tests/ui","public","tests/dashboard","tests/tupad-import/preview","tests/tupad-persistence/next-fixture/app"])mkdirSync(path.join(root,dir),{recursive:true});
-    for(const name of ["src/app/favicon.ico","src/app/icon.png","src/app/apple-icon.png","public/peso-mark.png","public/church1.png"])writeFileSync(path.join(root,name),"synthetic-branding-fixture");
+    for(const name of ["src/app/favicon.ico","src/app/icon.png","src/app/apple-icon.png","public/peso-mark.png","public/dtr-logo.png","public/church1.png"])writeFileSync(path.join(root,name),"synthetic-branding-fixture");
     const source=path.join(root,"src/fixture.ts");writeFileSync(source,"export const fixture = 1;");
     writeFileSync(path.join(root,"tests/tupad-persistence/next-fixture/next.config.mjs"),"// synthetic configuration");
     const mock=path.join(root,"tests/tupad-persistence/next-fixture/mock-auth.ts");writeFileSync(mock,"// synthetic mocked identity v1");

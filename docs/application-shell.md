@@ -2,14 +2,12 @@
 
 ## Scope and access
 
-The workspace is **not authenticated or access-controlled** yet. Prompt 03
-establishes navigation and layout only. Do not deploy it with records or
-secrets until server-side authentication and authorization are implemented.
-The System Administrator / Super Admin display is explicitly a development
-placeholder, not a session or permission grant.
-
-No auth middleware, account mutations, database, module CRUD, global search,
-notification backend, or dashboard data is implemented.
+Prompt 03 established this shell. Prompt 05 now protects it with Supabase Auth,
+ACTIVE-profile checks and database-backed permission/program authorization.
+The account area shows minimized authenticated profile metadata and real logout.
+See [authentication architecture](authentication.md) for the security boundary
+and operator prerequisites. Module CRUD, global search, notifications and
+dashboard data remain unimplemented.
 
 ## Routes and layout
 
@@ -17,7 +15,7 @@ notification backend, or dashboard data is implemented.
 retains Bricolage, global styles, and the single Toaster. Pages remain Server
 Components passed through the interactive shell as children. `/` redirects
 to `/dashboard`. `/design-system` stays outside the shell and navigation;
-its development-only guard is unchanged.
+its development-only guard remains, with settings-view authorization added.
 
 Explicit placeholder routes:
 
@@ -29,16 +27,17 @@ Explicit placeholder routes:
 
 Each stub uses `ModulePlaceholder`, `PageHeader`, and navigation metadata for
 its title/description. Replace individual stubs as modules are implemented.
-Unknown routes retain Next.js 404 behavior; no catch-all pretends records exist.
+Unknown authenticated routes retain Next.js 404 behavior; Proxy first redirects
+unauthenticated requests to login. No catch-all pretends records exist.
 
 ## Navigation configuration
 
 `src/config/navigation.ts` is the single typed source for desktop/mobile
 navigation, module labels, and route context. Items have label, href,
 Lucide icon, description, optional `requiredPermission`, and optional children.
-Permission strings are preparation metadata only: no filtering or fake RBAC
-is performed. Future authorization must validate access on the server, not
-merely hide menu items.
+Permission strings use the canonical catalog. The server supplies allowed
+paths based on real database grants and program assignments; navigation filters
+for UX. Server leaf pages and future operations independently enforce policy.
 
 Six simple, always-expanded groups make modules scannable without extra
 clicks. Optional children render recursively if genuinely needed later.
@@ -80,9 +79,9 @@ opens it outside editable fields, menus, and dialogs. The listener ignores
 extra modifiers/repeats and is cleaned up on unmount.
 
 Notifications are disabled and labeled not implemented, with no counts or
-invented events. The account dropdown demonstrates interaction, but Profile,
-Change Password, Preferences, and Sign Out are disabled. No fake successful
-account or notification actions are shown.
+invented events. Profile, Change Password and Preferences remain disabled.
+Sign Out is a real POST Server Action with official Supabase local sign-out
+and cookie expiration. No fake successful actions are shown.
 
 ## Validation
 
@@ -96,7 +95,7 @@ editable-field exclusions, skip navigation, contrast, motion, and console.
 
 ## Completed browser review
 
-The resumed Prompt 03 review verified all 17 navigation destinations, titles,
+The historical Prompt 03 review verified all 17 navigation destinations, titles,
 active links, boundary-safe nested-route matching, and persistence of the shared
 layout. Production previews at 375, 768, 1024, and 1440px passed overflow and
 WCAG-tagged automated checks with no browser errors or warnings observed.
@@ -105,7 +104,9 @@ Drawer tests covered keyboard trapping, Escape, backdrop dismissal, the close
 button, navigation selection, focus return, and resizing across the desktop
 breakpoint. Search tests covered both Ctrl+K and Command+K and exclusions for
 editable controls. Account actions remain disabled; mobile menu bounds and
-contrast were checked. A 200% text-size check also passed.
+contrast were checked. A 200% text-size check also passed. This historical
+review predates authentication; Prompt 05 integration acceptance is separately
+documented and does not claim browser tests with real authenticated identities.
 
 The final-source development review additionally checked skip navigation and
 main focus indication, touch target size, long module labels, reduced motion,
