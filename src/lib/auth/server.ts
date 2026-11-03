@@ -7,6 +7,7 @@ import { AccessError, assertPermission, assertProgramAccess, hasAnyPermission } 
 import { loadAuthorizationContext } from "./repository";
 import { protectedRoutes } from "./routes";
 import { safeRedirect } from "./redirect";
+import { isReleaseRouteEnabled } from "@/config/release";
 
 // React cache is request/render scoped, NOT a cross-user or persistent cache.
 export const requireUser = cache(async () => {
@@ -49,6 +50,7 @@ export async function requirePageAccess(href?: string) {
   try {
     context = await requireActiveProfile();
     if (href) {
+      if (!isReleaseRouteEnabled(href)) throw new AccessError("forbidden");
       const rule = protectedRoutes[href];
       if (!rule) throw new AccessError("forbidden");
       if (rule.program) assertProgramAccess(context, rule.program, rule.permission);

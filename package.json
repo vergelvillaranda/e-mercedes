@@ -25,7 +25,8 @@
     "db:check": "drizzle-kit check",
     "db:migrate": "node --conditions=react-server --import tsx scripts/db-migrate.ts",
     "db:seed": "node --conditions=react-server --import tsx scripts/db-seed.ts",
-    "db:studio": "drizzle-kit studio --host 127.0.0.1"
+    "db:studio": "drizzle-kit studio --host 127.0.0.1",
+    "test:release": "node --conditions=react-server --import tsx tests/release/tupad-only.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

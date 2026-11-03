@@ -10,6 +10,7 @@ import { REPORT_INPUT, REPORT_RESPONSE, type ReportPreview } from "@/features/re
 import { ReportError, generateSyntheticReport } from "@/features/reports/service.server";
 
 import { summarizeTupadCounts } from "./live-summary";
+import { isTupadOnlyRelease } from "@/config/release";
 
 const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.program==="TUPAD")!,async search(context,query,{offset,limit}){
   assertPermission(context,"search.use");assertProgramAccess(context,"TUPAD","tupad.view");
@@ -29,13 +30,16 @@ const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.progr
 }};
 
 export async function searchProductionRecords(context:AuthorizationContext,input:unknown) {
-  const providers=SYNTHETIC_SEARCH_PROVIDERS.map(provider=>provider.module.program==="TUPAD"?liveSearch:provider);
-  return searchSyntheticRecords(context,input,providers,"mixed");
+  const providers=isTupadOnlyRelease()?[liveSearch]:SYNTHETIC_SEARCH_PROVIDERS.map(provider=>provider.module.program==="TUPAD"?liveSearch:provider);
+  return searchSyntheticRecords(context,input,providers,isTupadOnlyRelease()?"verified":"mixed");
 }
 
-export async function generateProductionReport(context:AuthorizationContext,input:unknown,exporting=false,readCounts=loadTupadCounts):Promise<ReportPreview> {
+export async function generateProductionReport(context:AuthorizationContext,input:unknown,exporting=false,readCounts:()=>Promise<Parameters<typeof summarizeTupadCounts>[0]>=loadTupadCounts):Promise<ReportPreview> {
   const parsed=REPORT_INPUT.safeParse(input);if(!parsed.success)throw new ReportError("invalid");
-  if(parsed.data.program!=="TUPAD")return generateSyntheticReport(context,input,exporting);
+  if(parsed.data.program!=="TUPAD"){
+    if(isTupadOnlyRelease())throw new ReportError("invalid");
+    return generateSyntheticReport(context,input,exporting);
+  }
   assertPermission(context,"reports.view");assertPermission(context,"reports.generate");if(exporting)assertPermission(context,"reports.export");
   assertProgramAccess(context,"TUPAD","tupad.view");
   const request=parsed.data;if(request.type!=="program-summary")throw new ReportError("invalid");

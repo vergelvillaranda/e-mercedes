@@ -1,3 +1,4 @@
+import { isTupadOnlyRelease } from "@/config/release";
 import { getModuleMetadata } from "@/components/layout/module-placeholder";
 import { requirePageAccess } from "@/lib/auth/server";
 import { getReportScope } from "@/features/reports/service.server";
@@ -8,5 +9,5 @@ export const metadata = getModuleMetadata("/reports");
 
 export default async function Page() {
   const context=await requirePageAccess("/reports");
-  return <ReportsWorkspace liveTupad scope={getReportScope(context)} currentMonth={currentReportingMonth()}/>;
+  return <ReportsWorkspace tupadOnly={isTupadOnlyRelease()} liveTupad scope={getReportScope(context)} currentMonth={currentReportingMonth()}/>;
 }

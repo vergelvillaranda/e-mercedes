@@ -4,14 +4,22 @@ import { canPerformProgramOperation } from "@/lib/auth/policy";
 import { loadTupadCounts } from "@/features/tupad/management/live-records.server";
 import { summarizeTupadCounts } from "@/features/tupad/management/live-summary";
 import { getDashboardSnapshot } from "./data.server";
+import { isTupadOnlyRelease } from "@/config/release";
 import type { Statistic } from "./model";
 
-export async function getProductionDashboardSnapshot(context:AuthorizationContext,mode:unknown,period:undefined,analyticsPeriod:unknown,readCounts=loadTupadCounts) {
-  const snapshot=getDashboardSnapshot(context,mode,period,analyticsPeriod);
+export async function getProductionDashboardSnapshot(context:AuthorizationContext,mode:unknown,period:undefined,analyticsPeriod:unknown,readCounts:()=>Promise<Parameters<typeof summarizeTupadCounts>[0]>=loadTupadCounts) {
+  const snapshot=getDashboardSnapshot(context,isTupadOnlyRelease()?"overview":mode,period,isTupadOnlyRelease()?"all":analyticsPeriod);
   // Synthetic analytics remain available for other modules, never for TUPAD.
   snapshot.analytics={...snapshot.analytics,programs:snapshot.analytics.programs.filter(program=>program.program!=="TUPAD")};
   if(snapshot.categories.state==="available")snapshot.categories={...snapshot.categories,value:snapshot.categories.value.filter(category=>category.program!=="TUPAD")};
   if(snapshot.activity.state==="available")snapshot.activity={...snapshot.activity,value:snapshot.activity.value.filter(item=>!item.id.endsWith("TUPAD"))};
+  if(isTupadOnlyRelease()) {
+    snapshot.core=[];snapshot.special=[];
+    snapshot.analytics={...snapshot.analytics,programs:[],periods:[]};
+    const unavailable={state:"unavailable" as const,reason:"Unavailable in the TUPAD-only release; no verified source is connected."};
+    snapshot.trends=unavailable;snapshot.categories=unavailable;snapshot.activity=unavailable;snapshot.calendar=unavailable;
+    snapshot.lmi={allowed:false,state:"unavailable"};
+  }
   if(!canPerformProgramOperation(context,"TUPAD","tupad.view"))return snapshot;
   let tupad:Statistic[];
   try {

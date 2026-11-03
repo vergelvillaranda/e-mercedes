@@ -5,13 +5,14 @@ import { protectedRoutes } from "@/lib/auth/routes";
 import { calendarDate,isReportingMonth } from "@/features/dashboard/dates";
 import { REPORT_INPUT,REPORT_PROGRAMS,REPORT_RESPONSE,MAX_REPORT_ROWS,type ReportScope,type ReportPreview } from "./model";
 import { SYNTHETIC_REPORT_PROVIDERS,type ReportProvider } from "./providers.server";
+import { isTupadOnlyRelease } from "@/config/release";
 
 export class ReportError extends Error{constructor(public readonly category:"invalid"|"unavailable"|"too_large"){super("REPORT_OPERATION_UNAVAILABLE");}}
 export function getReportScope(context:AuthorizationContext):ReportScope{
   assertPermission(context,"reports.view");
   const generate=hasPermission(context,"reports.generate");
-  return {programs:REPORT_PROGRAMS.filter(item=>canPerformProgramOperation(context,item.program,protectedRoutes[item.href].permission)),
-    generate,export:generate&&hasPermission(context,"reports.export"),lmi:true};
+  return {programs:REPORT_PROGRAMS.filter(item=>(!isTupadOnlyRelease()||item.program==="TUPAD")&&canPerformProgramOperation(context,item.program,protectedRoutes[item.href].permission)),
+    generate,export:generate&&hasPermission(context,"reports.export"),lmi:!isTupadOnlyRelease()};
 }
 /** The selected month refers ONLY to the explicit recorded field, not a KPI,
  * reporting convention, work calendar, benefit period or processing deadline. */
@@ -23,6 +24,7 @@ export function reportPeriodMatches(recorded:string|null,period:string){
 }
 export function generateSyntheticReport(context:AuthorizationContext,input:unknown,exporting=false,
   providers:readonly ReportProvider[]=SYNTHETIC_REPORT_PROVIDERS,now=new Date()):ReportPreview{
+  if(isTupadOnlyRelease())throw new ReportError("unavailable");
   assertPermission(context,"reports.view");assertPermission(context,"reports.generate");
   if(exporting)assertPermission(context,"reports.export");
   const parsed=REPORT_INPUT.safeParse(input);if(!parsed.success)throw new ReportError("invalid");

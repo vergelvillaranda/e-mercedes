@@ -4,11 +4,12 @@ import { protectedRoutes } from "@/lib/auth/routes";
 import type { AuthorizationContext } from "@/lib/auth/types";
 import { SEARCH_MODULES, SEARCH_INPUT, SEARCH_RESPONSE, type SearchPage } from "./model";
 import { SYNTHETIC_SEARCH_PROVIDERS, type SearchProvider } from "./providers.server";
+import { isTupadOnlyRelease } from "@/config/release";
 
 export class SearchInputError extends Error { constructor() { super("INVALID_SEARCH_INPUT"); } }
 export function getSearchModules(context: AuthorizationContext) {
   assertPermission(context, "search.use");
-  return SEARCH_MODULES.filter(module => canPerformProgramOperation(context, module.program, protectedRoutes[module.href].permission));
+  return SEARCH_MODULES.filter(module => (!isTupadOnlyRelease() || module.program === "TUPAD") && canPerformProgramOperation(context, module.program, protectedRoutes[module.href].permission));
 }
 /** No cross-request cache, unrestricted table query or browser-side authorization.
  * The fixed trusted registry is not supplied by a request. Injection is for tests.
@@ -16,6 +17,7 @@ export function getSearchModules(context: AuthorizationContext) {
  */
 export async function searchSyntheticRecords(context: AuthorizationContext, input: unknown,
   providers: readonly SearchProvider[] = SYNTHETIC_SEARCH_PROVIDERS, source:SearchPage["source"]="synthetic"): Promise<SearchPage> {
+  if (isTupadOnlyRelease() && source !== "verified") throw new AccessError("forbidden");
   const allowed = getSearchModules(context), parsed = SEARCH_INPUT.safeParse(input);
   if (!parsed.success) throw new SearchInputError();
   const { query, module, page, pageSize } = parsed.data;

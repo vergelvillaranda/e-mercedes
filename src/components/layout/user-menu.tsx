@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function UserMenu({ user, settingsAvailable = false }: { user: ShellUser; settingsAvailable?: boolean }) {
+export function UserMenu({ user, profileAvailable = true, settingsAvailable = false }: { user: ShellUser; profileAvailable?: boolean; settingsAvailable?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -48,7 +48,7 @@ export function UserMenu({ user, settingsAvailable = false }: { user: ShellUser;
           <DropdownMenuLabel className="px-3 py-1.5">
             Account
           </DropdownMenuLabel>
-          <DropdownMenuItem render={<Link href="/profile" />} className="px-3 py-2">Profile</DropdownMenuItem>
+          {profileAvailable&&<DropdownMenuItem render={<Link href="/profile" />} className="px-3 py-2">Profile</DropdownMenuItem>}
           <DropdownMenuItem disabled className="px-3 py-2">Change Password</DropdownMenuItem>
           {settingsAvailable
             ? <DropdownMenuItem render={<Link href="/administration/settings" />} className="px-3 py-2">Preferences</DropdownMenuItem>

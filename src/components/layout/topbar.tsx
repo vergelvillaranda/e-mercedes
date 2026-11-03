@@ -18,6 +18,7 @@ export function Topbar({
   mobileTrigger,
   user,
   allowedHrefs,
+  tupadOnly = false,
   notifications = [],
   notificationReference = "2026-10-17T00:00:00Z",
 }: {
@@ -25,6 +26,7 @@ export function Topbar({
   mobileTrigger: ReactNode;
   user: ShellUser;
   allowedHrefs: string[];
+  tupadOnly?: boolean;
   notifications?: readonly DemoNotification[];
   notificationReference?: string;
 }) {
@@ -75,8 +77,8 @@ export function Topbar({
               Ctrl / ⌘ K
             </kbd>
         </Link>}
-        <NotificationCenter entries={notifications} reference={notificationReference} allowedHrefs={allowedHrefs} />
-        <UserMenu user={user} settingsAvailable={allowedHrefs.includes("/administration/settings")} />
+        {!tupadOnly&&<NotificationCenter entries={notifications} reference={notificationReference} allowedHrefs={allowedHrefs} />}
+        <UserMenu profileAvailable={!tupadOnly} user={user} settingsAvailable={allowedHrefs.includes("/administration/settings")} />
       </div>
     </header>
   );

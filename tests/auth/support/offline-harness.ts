@@ -111,6 +111,9 @@ export function createOfflineHarness(scenario: Scenario = {}) {
     const loadedModule = { exports: {} }; modules.set(filename, loadedModule);
     const localRequire = (specifier: string): unknown => {
       if (specifier === "server-only") return {}; // Marker only, no production replacement.
+      // Server guards only use redirect; avoid importing client Context
+      // providers when this harness runs with React's server condition.
+      if (specifier === "next/navigation") return { redirect: nodeRequire("next/dist/client/components/redirect").redirect };
       if (specifier === "@/lib/auth/repository" || (specifier === "./repository" && filename.endsWith("auth/server.ts"))) return { loadAuthorizationContext: context };
       if (specifier === "@/lib/auth/audit") return { recordSecurityEvent: async (_id: string, action: string) => {
         if (scenario.auditFailure) throw new Error(privateMarker); state.audit.push(action);

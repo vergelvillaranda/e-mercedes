@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/layout/page-header";
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
@@ -21,9 +22,15 @@ const SyntheticKpis = dynamic(() => import("./analytics-overview").then(module =
 const CrossProgramAnalytics = dynamic(() => import("./analytics-overview").then(module => module.CrossProgramAnalytics), { loading: AnalyticsLoading });
 const ProgramAnalyticsDetail = dynamic(() => import("./analytics-overview").then(module => module.ProgramAnalyticsDetail), { loading: AnalyticsLoading });
 
-export function DashboardWorkspace({ snapshot }: { snapshot: DashboardSnapshot }) {
+export function DashboardWorkspace({ snapshot, tupadOnly=false }: { snapshot: DashboardSnapshot; tupadOnly?:boolean }) {
   const [module, setModule] = useState("all"), [detail, setDetail] = useState(snapshot.analytics.programs[0]?.program ?? "TUPAD");
   const programs = snapshot.analytics.programs.filter(program => module === "all" || program.program === module);
+  if(tupadOnly)return <div className="space-y-5">
+    <PageHeader title="Dashboard" description="Verified TUPAD records across all program years."/>
+    <StatisticsGrid title="TUPAD records" statistics={snapshot.core}/>
+    {!snapshot.core.length&&<p role="status">TUPAD statistics are unavailable for your program access.</p>}
+    <p className="type-helper">Other programs, analytics, calendar, LMI and user administration are unavailable in this TUPAD-only release. No demonstration data is displayed.</p>
+  </div>;
   return <div className="dashboard-workspace">
     <div className="dashboard-hero">
       <header className="min-w-0 py-1"><h1 className="type-page-title">Dashboard</h1><p className="mt-1 text-sm text-muted-foreground">Welcome back! Your programs and office activities, at a glance.</p></header>
