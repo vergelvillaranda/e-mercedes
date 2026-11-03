@@ -28,7 +28,7 @@ export const applicationDecisionSchema=z.object({id:z.uuid(),expectedVersion:z.n
 });
 export type DecisionInput=z.infer<typeof applicationDecisionSchema>;
 export type DecisionEvent={requestId:string;from:ApplicationDecision;to:ApplicationDecision;reason:string;actor:string;at:string;version:number};
-export type ManagedRecord=Omit<ManagedCreate,"submissionId"> & {id:string;personId:string;submissionId?:string;workflowStatus:"Pending"|"Approved"|"Released"|"Completed"|null;paymentStatus:null;registrationState:null;participationKind:"MANUAL_ENTRY"|"PAYROLL_WORKSHEET"|"DIDNT_WORK"|"HISTORICAL_REGISTRY";version:number;duplicateWarning:boolean;applicationDecision?:ApplicationDecision|null;decisionHistory?:DecisionEvent[];sourceFile?:string;sourceSheet?:string};
+export type ManagedRecord=Omit<ManagedCreate,"submissionId"> & {id:string;personId:string;submissionId?:string;workflowStatus:"Pending"|"Approved"|"Released"|"Completed"|null;paymentStatus:null;registrationState:null;participationKind:"MANUAL_ENTRY"|"PAYROLL_WORKSHEET"|"DIDNT_WORK"|"HISTORICAL_REGISTRY";version:number;duplicateWarning:boolean;applicationDecision?:ApplicationDecision|null;decisionHistory?:DecisionEvent[];sourceFile?:string;sourceSheet?:string;sourceRow?:number|null;batchLabel?:string;officialBatchNumber?:string|null;historyAvailable?:boolean;validationIssues?:string[]};
 /** Decision is a directory projection, not a rewrite of source classification. */
 export function managedDirectory(record:Pick<ManagedRecord,"category"|"applicationDecision">):TupadCategory{return record.applicationDecision==="Approved"?"Beneficiaries":record.category;}
 export function nextApplicationDecision(current:ApplicationDecision|null|undefined,action:DecisionInput["action"]):ApplicationDecision|null{
@@ -42,3 +42,8 @@ const normalize=(value:string)=>value.normalize("NFKC").replace(/\s+/g," ").trim
 export function possibleManagedDuplicate(a:Record<string,string>,b:Record<string,string>){
   return Boolean(a.tupadId&&normalize(a.tupadId)===normalize(b.tupadId)||managedName(a)&&normalize(managedName(a))===normalize(managedName(b)));
 }
+
+// Existing imported rows may have missing identity fields. Editing must not invent them.
+const editBase = createTupadFormSchema({tupadId:false,firstName:false,lastName:false});
+export const managedEditValuesSchema = z.object(Object.fromEntries(managedPersonalFields.map(field=>[field.name,editBase.shape[field.name]]))).strict();
+export const managedRecordEditSchema = z.object({id:z.uuid(),expectedVersion:z.number().int().positive(),values:managedEditValuesSchema}).strict();

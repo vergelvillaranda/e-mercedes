@@ -112,7 +112,7 @@ test("unsupported period export and invalid payloads never download files",async
 for(const operation of ["preview","export"])test(`actual ${operation} POST delegates to ACTIVE-profile verification`,async()=>{
   const filename=`src/app/(workspace)/reports/${operation}/route.ts`,loaded={exports:{}},requireForTest=createRequire(import.meta.url);let calls=0;
   const output=ts.transpileModule(readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
-  vm.runInThisContext("(function(require,module,exports){"+output+"\n})",{filename})((name:string)=>{if(name==="@/lib/auth/server")return {requireActiveProfile:async()=>{calls++;return context;}};if(name==="@/features/reports/transport.server")return requireForTest("../../src/features/reports/transport.server.ts");throw new Error("UNEXPECTED_IMPORT");},loaded,loaded.exports);
+  vm.runInThisContext("(function(require,module,exports){"+output+"\n})",{filename})((name:string)=>{if(name==="@/features/tupad/management/live-providers.server")return {generateProductionReport:generateSyntheticReport};if(name==="@/lib/auth/server")return {requireActiveProfile:async()=>{calls++;return context;}};if(name==="@/features/reports/transport.server")return requireForTest("../../src/features/reports/transport.server.ts");throw new Error("UNEXPECTED_IMPORT");},loaded,loaded.exports);
   assert.equal((await(loaded.exports as {POST:(request:Request)=>Promise<Response>}).POST(request(input))).status,200);assert.equal(calls,1);
 });
 test("source enforces leaf guard and contains no live connection, writes or raw logging",()=>{

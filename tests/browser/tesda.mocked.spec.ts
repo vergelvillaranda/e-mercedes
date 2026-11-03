@@ -1,3 +1,4 @@
+import { isFixtureScriptChunk } from "./support/requests";
 import { test as base, expect, type Page } from "@playwright/test";
 
 const origin = "http://127.0.0.1:4318";
@@ -93,7 +94,7 @@ test("TESDA detail preserves search, filter, sort and page size", async ({ page 
 });
 test("TESDA Create validates inline and saves only to this mounted workspace", async ({ page }) => {
   await workspace(page); const requests: string[] = [];
-  page.on("request", request => { if (request.resourceType() !== "font") requests.push(request.url()); });
+  page.on("request", request => { if (request.resourceType() !== "font" && !isFixtureScriptChunk(request)) requests.push(request.url()); });
   await add(page).click(); const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/provisionally required/)).toBeVisible();
   await dialog.getByRole("button", { name: "Save record", exact: true }).click();

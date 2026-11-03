@@ -8,7 +8,7 @@ export const TUPAD_CREATE_STEPS: readonly RecordFormStep[] = [
   {id:"personal",title:"Personal Information",shortTitle:"Personal",description:"Start with the person's established identity details. Leave unknown optional information blank.",fields:["firstName","middleName","lastName","extensionName","sex","birthdate"]},
   {id:"address",title:"Address and Contact",shortTitle:"Address",description:"Add available contact and address information. No additional fields are mandatory.",fields:["street","barangay","municipality","province","contact"]},
   {id:"program",title:"TUPAD Application and Batch",shortTitle:"Application",description:"Choose the year and batch for this application. Work information is optional and does not establish payment.",fields:["year","batchId","tupadId","daysWorked","dailyWage","totalAmount"]},
-  {id:"review",title:"Review and Confirm",shortTitle:"Review",description:"Check your fictional entry before the final confirmation. Nothing is permanently saved.",fields:[]},
+  {id:"review",title:"Review and Confirm",shortTitle:"Review",description:"Check the recorded information before the final confirmation.",fields:[]},
 ];
 const descriptions:Record<string,string>={
   firstName:"Provisional required field for the current development workflow.",lastName:"Provisional required field for the current development workflow.",

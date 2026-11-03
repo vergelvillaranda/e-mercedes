@@ -12,7 +12,7 @@ import { REPORT_INPUT,REPORT_RESPONSE,type ReportInput,type ReportPreview,type R
 import { toast } from "sonner";
 import { notifyActionFailure } from "@/lib/action-feedback";
 
-export function ReportsWorkspace({scope,currentMonth}:{scope:ReportScope;currentMonth:string}){
+export function ReportsWorkspace({scope,currentMonth,liveTupad=false}:{scope:ReportScope;currentMonth:string;liveTupad?:boolean}){
   const id=useId();
   const [selection,setSelection]=useState<ReportInput>({type:"program-summary",program:scope.programs[0]?.program??"",period:"all",status:"all"});
   const key=JSON.stringify(selection),[outcome,setOutcome]=useState<{key:string;report?:ReportPreview;error?:string}|null>(null);
@@ -39,20 +39,20 @@ export function ReportsWorkspace({scope,currentMonth}:{scope:ReportScope;current
         if(!parsed.success||parsed.data.type!==selection.type||parsed.data.program!==selection.program||parsed.data.period!==selection.period||parsed.data.status!==selection.status)throw new Error("INVALID_REPORT_RESPONSE");
         if(!controller.signal.aborted)setOutcome({key,report:parsed.data});
       }else{
-        const disposition=response.headers.get("Content-Disposition"),match=/^attachment; filename="(e-peso-synthetic-[a-z0-9_-]+\.csv)"$/.exec(disposition??"");
+        const disposition=response.headers.get("Content-Disposition"),match=/^attachment; filename="(e-peso-(?:synthetic|tupad)-[a-z0-9_-]+\.csv)"$/.exec(disposition??"");
         if(!match||response.headers.get("Content-Type")?.toLowerCase()!=="text/csv; charset=utf-8")throw new Error("INVALID_DOWNLOAD");
         const blob=await response.blob();if(blob.size>256*1024)throw new Error("INVALID_DOWNLOAD");
         if(!controller.signal.aborted){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=match[1];document.body.appendChild(link);
-          try{link.click();setFeedback("Synthetic summary CSV downloaded. It contains status counts only, not individual records or financial fields.");toast.success("Synthetic CSV download started",{id:"report-export",description:"Status-count summary only. Your browser controls download completion."});}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}}
+          try{link.click();setFeedback(liveTupad&&selection.program==="TUPAD"?"TUPAD summary CSV downloaded. It contains status counts only.":"Synthetic summary CSV downloaded. It contains status counts only, not individual records or financial fields.");toast.success(liveTupad&&selection.program==="TUPAD"?"TUPAD CSV download started":"Synthetic CSV download started",{id:"report-export",description:"Status-count summary only. Your browser controls download completion."});}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}}
       }
     }catch{if(!controller.signal.aborted){setOutcome({key,error:"The report could not be prepared. Your session, permissions, selection or the report service may be unavailable. No file was downloaded."});notifyActionFailure("unavailable","report-operation");}}
     finally{running.current=false;if(mounted.current)setPending(null);}
   }
   return <div className="space-y-5">
-    <PageHeader title="Reports and Export" description="Synthetic program summaries, recorded ARTA fields and the authorized LMI viewer foundation."/>
+    <PageHeader title="Reports and Export" description={liveTupad?"TUPAD database summaries, other program demonstrations and recorded ARTA fields.":"Synthetic program summaries, recorded ARTA fields and the authorized LMI viewer foundation."}/>
     <aside aria-label="Reports demonstration notice" className="rounded-lg border border-primary/20 bg-accent p-4 text-sm text-accent-foreground">
-      <p className="font-medium">Synthetic demonstration only · Not an official office report</p>
-      <p className="mt-1">Previews use fixed fictional fixtures, not live records or in-memory edits from other workspaces. Counts describe records with recorded statuses, not unique people, verified payments, placements or legal compliance.</p>
+      <p className="font-medium">{liveTupad?"TUPAD database summaries · Other modules are demonstrations":"Synthetic demonstration only · Not an official office report"}</p>
+      <p className="mt-1">{liveTupad?"TUPAD reports count actual database records. Other programs use fixed fictional fixtures. Counts are records, not unique people, verified payments or legal compliance.":"Previews use fixed fictional fixtures, not live records or in-memory edits from other workspaces. Counts describe records with recorded statuses, not unique people, verified payments, placements or legal compliance."}</p>
       <p className="mt-2">CSV exports contain status-count summaries only. Individual names, contacts, IDs, provenance, financial amounts and ARTA detail rows are excluded. Row-level and financial disclosure, official layouts, report retention and attribution policies require owner approval.</p>
     </aside>
     <form className="space-y-4" onSubmit={event=>{event.preventDefault();void run("preview");}}>
@@ -75,21 +75,21 @@ export function ReportsWorkspace({scope,currentMonth}:{scope:ReportScope;current
         <Button type="button" variant="outline" disabled title="An approved PDF layout is required">Report PDF export unavailable</Button></div>}
     </form>
     {!special&&!scope.programs.length&&<FeedbackState title="No authorized program reports" description="No program data or counts were retrieved."/>}
-    {selection.type==="lmi"?<LmiViewer allowed={scope.lmi}/>:selection.type==="custom"?<FeedbackState title="Custom reports unavailable" description="Fields, calculations, output format and disclosure rules require owner approval."/>:pending==="preview"?<RecordsLoading label="Preparing synthetic report"/>:error?<div role="alert"><FeedbackState variant="error" title="Report unavailable" description={error} action={<Button variant="outline" onClick={()=>void run("preview")}>Try again</Button>}/></div>:report?<ReportPreviewPanel report={report}/>:definition&&<FeedbackState title="Choose and preview a report" description="No report rows or counts are downloaded until you generate a preview."/>}
-    {pending==="export"&&<p role="status" className="type-helper">Preparing synthetic summary CSV…</p>}{feedback&&<p role="status" className="text-sm text-primary">{feedback}</p>}
+    {selection.type==="lmi"?<LmiViewer allowed={scope.lmi}/>:selection.type==="custom"?<FeedbackState title="Custom reports unavailable" description="Fields, calculations, output format and disclosure rules require owner approval."/>:pending==="preview"?<RecordsLoading label={liveTupad&&selection.program==="TUPAD"?"Preparing TUPAD report":"Preparing synthetic report"}/>:error?<div role="alert"><FeedbackState variant="error" title="Report unavailable" description={error} action={<Button variant="outline" onClick={()=>void run("preview")}>Try again</Button>}/></div>:report?<ReportPreviewPanel report={report}/>:definition&&<FeedbackState title="Choose and preview a report" description="No report rows or counts are downloaded until you generate a preview."/>}
+    {pending==="export"&&<p role="status" className="type-helper">{liveTupad&&selection.program==="TUPAD"?"Preparing TUPAD summary CSV…":"Preparing synthetic summary CSV…"}</p>}{feedback&&<p role="status" className="text-sm text-primary">{feedback}</p>}
   </div>;
 }
 
 function ReportPreviewPanel({report}:{report:ReportPreview}){
   if(report.state==="unavailable")return <FeedbackState title="Report unavailable" description={report.reason}/>;
-  return <section aria-label="Synthetic report preview" className="min-w-0 space-y-4">
+  return <section aria-label={report.source==="verified"?"TUPAD database report preview":"Synthetic report preview"} className="min-w-0 space-y-4">
     <h2 className="type-section-title">{report.reportName}</h2>
     <dl className="grid gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-2">
-      {[ ["Report type",report.type],["Period",report.period==="all"?"All available demo records":report.period],["Generated by",report.generatedBy],["Date generated (UTC)",report.generatedAt],["Period basis",report.periodBasis],["Recorded status filter",report.status] ].map(([label,value])=><div key={label} className="min-w-0 wrap-anywhere"><dt className="type-helper">{label}</dt><dd className="mt-1 font-medium">{value}</dd></div>)}
+      {[ ["Report type",report.type],["Period",report.period==="all"?(report.source==="verified"?"All program years":"All available demo records"):report.period],["Generated by",report.generatedBy],["Date generated (UTC)",report.generatedAt],["Period basis",report.periodBasis],["Recorded status filter",report.status] ].map(([label,value])=><div key={label} className="min-w-0 wrap-anywhere"><dt className="type-helper">{label}</dt><dd className="mt-1 font-medium">{value}</dd></div>)}
     </dl>
-    <p role="status" className="text-sm">{report.total} fictional records in this selection. {report.excludedUndated} records excluded for missing dates.</p>
-    {report.state==="empty"&&<FeedbackState title="No matching demonstration records" description="This is a known empty selection, not an unavailable report."/>}
-    <TableSurface label="Recorded status summary"><Table><TableCaption className="sr-only">Synthetic recorded-status counts</TableCaption><TableHeader><TableRow><TableHead scope="col">Recorded Status</TableHead><TableHead scope="col">Record Count</TableHead></TableRow></TableHeader><TableBody>{report.counts.map(row=><TableRow key={row.status}><TableCell>{row.status}</TableCell><TableCell>{row.count}</TableCell></TableRow>)}</TableBody></Table></TableSurface>
+    <p role="status" className="text-sm">{report.total} {report.source==="verified"?"database":"fictional"} records in this selection. {report.excludedUndated} records excluded for missing dates.</p>
+    {report.state==="empty"&&<FeedbackState title={report.source==="verified"?"No matching TUPAD records":"No matching demonstration records"} description="This is a known empty selection, not an unavailable report."/>}
+    <TableSurface label="Recorded status summary"><Table><TableCaption className="sr-only">{report.source==="verified"?"TUPAD database recorded-status counts":"Synthetic recorded-status counts"}</TableCaption><TableHeader><TableRow><TableHead scope="col">Recorded Status</TableHead><TableHead scope="col">Record Count</TableHead></TableRow></TableHeader><TableBody>{report.counts.map(row=><TableRow key={row.status}><TableCell>{row.status}</TableCell><TableCell>{row.count}</TableCell></TableRow>)}</TableBody></Table></TableSurface>
     {report.type==="arta-recorded"&&<><p className="rounded-md border p-3 text-sm text-muted-foreground">Recorded ARTA statuses only. No comparison of Target Processing Days and Actual Days is used to decide compliance. Official compliance methodology, work calendars, exclusions and statutory conclusions remain pending approval. CSV contains only the status summary above, not the detail rows.</p>
       <TableSurface label="ARTA recorded field preview; scroll horizontally"><Table><TableCaption className="sr-only">Synthetic ARTA recorded fields</TableCaption><TableHeader><TableRow>{["Service/Transaction","Target Processing Days","Actual Days","Reporting Month","Recorded Status"].map(label=><TableHead key={label} scope="col">{label}</TableHead>)}</TableRow></TableHeader><TableBody>{report.artaRows.map((row,index)=><TableRow key={index}>{[row.serviceTransaction,row.targetProcessingDays,row.actualDays,row.reportingMonth,row.status].map((value,index)=><TableCell key={index} className="max-w-72 whitespace-normal wrap-anywhere">{value??"Not provided"}</TableCell>)}</TableRow>)}</TableBody></Table></TableSurface></>}
   </section>;

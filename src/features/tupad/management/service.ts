@@ -7,7 +7,7 @@ import type { AuthenticatedUser } from "@/lib/auth/types";
 import { z } from "zod";
 import { sanitizeTupadFailure, TupadPersistenceError, type PersistenceResult } from "../persistence/errors";
 import type { TupadTransaction } from "../persistence/repository";
-import { participantCreateSchema, managedName, applicationDecisionSchema, nextApplicationDecision } from "./model";
+import { participantCreateSchema, managedRecordEditSchema, managedName, applicationDecisionSchema, nextApplicationDecision } from "./model";
 import { canCreateManagedTupad, canReviewManagedTupad } from "./policy";
 import { tupadApplicationDecisions, tupadBatches, tupadCreatorAuthorizations, tupadPeople, tupadRecords, tupadReviewerAuthorizations } from "./schema";
 import { insertManagedPerson, insertManagedRecord } from "./repository";
@@ -81,6 +81,36 @@ export function createManagedTupadService({db,getVerifiedUser}:{db:Database;getV
           await tx.execute(sql`INSERT INTO app.tupad_application_decisions (request_id,record_id,from_decision,to_decision,reason,actor_id,record_version) VALUES (${requestId},${id},${existing.decision},${next},${reason},${user.id},${record.version})`);
           // Reason belongs in authorized decision history, not general logs.
           await tx.insert(auditLogs).values({actorKind:"USER",actorUserId:user.id,action:"UPDATE",entityType:"tupad_records",entityId:id,metadata:{source:"tupad_application_decision",action,from:existing.decision,to:next,version:record.version,requestId}});
+          return record;
+        },{isolationLevel:"repeatable read"})};
+      }catch(error){return {ok:false,error:sanitizeTupadFailure(error)};}
+    },
+    async update(input:unknown):Promise<PersistenceResult<{id:string;version:number}>>{
+      try {
+        const data=managedRecordEditSchema.safeParse(input);if(!data.success)throw new TupadPersistenceError("validation");
+        const user=await getVerifiedUser();
+        return {ok:true,data:await db.transaction(async tx=>{
+          const context=await managedContext(tx,user.id);assertProgramAccess(context,"TUPAD","tupad.update");
+          const {id,expectedVersion,values}=data.data;
+          const [existing]=await tx.select({personId:tupadRecords.personId,version:tupadRecords.version}).from(tupadRecords).where(eq(tupadRecords.id,id)).for("update");
+          if(!existing)throw new TupadPersistenceError("not_found");
+          if(existing.version!==expectedVersion)throw new TupadPersistenceError("conflict");
+          const optional=(key:string)=>values[key]||null;
+          const personal={firstName:optional("firstName"),middleName:optional("middleName"),lastName:optional("lastName"),extensionName:optional("extensionName"),sex:optional("sex"),birthdate:optional("birthdate"),contact:optional("contact"),street:optional("street"),barangay:optional("barangay"),municipality:optional("municipality"),province:optional("province")};
+          const [person]=await tx.select({firstName:tupadPeople.firstName,middleName:tupadPeople.middleName,lastName:tupadPeople.lastName,extensionName:tupadPeople.extensionName,
+            sex:tupadPeople.sex,birthdate:tupadPeople.birthdate,contact:tupadPeople.contact,street:tupadPeople.street,barangay:tupadPeople.barangay,municipality:tupadPeople.municipality,province:tupadPeople.province})
+            .from(tupadPeople).where(eq(tupadPeople.id,existing.personId)).for("update");
+          if(!person)throw new TupadPersistenceError("not_found");
+          const changed=Object.entries(personal).some(([key,value])=>person[key as keyof typeof personal]!==value);
+          if(changed){
+            const linked=await tx.select({id:tupadRecords.id}).from(tupadRecords).where(eq(tupadRecords.personId,existing.personId)).limit(2);
+            if(linked.length>1)throw new TupadPersistenceError("review_required");
+            await tx.update(tupadPeople).set({...personal,updatedAt:new Date()}).where(eq(tupadPeople.id,existing.personId));
+          }
+          const [record]=await tx.update(tupadRecords).set({tupadId:optional("tupadId"),daysWorked:values.daysWorked?Number(values.daysWorked):null,dailyWage:optional("dailyWage"),totalAmount:optional("totalAmount"),updatedBy:user.id})
+            .where(and(eq(tupadRecords.id,id),eq(tupadRecords.version,expectedVersion))).returning({id:tupadRecords.id,version:tupadRecords.version});
+          if(!record)throw new TupadPersistenceError("conflict");
+          await tx.insert(auditLogs).values({actorKind:"USER",actorUserId:user.id,action:"UPDATE",entityType:"tupad_records",entityId:id,metadata:{source:"tupad_record_edit",version:record.version}});
           return record;
         },{isolationLevel:"repeatable read"})};
       }catch(error){return {ok:false,error:sanitizeTupadFailure(error)};}

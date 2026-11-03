@@ -102,6 +102,7 @@ test("actual POST delegates to verified ACTIVE-profile boundary for every reques
   const filename="src/app/(workspace)/search/query/route.ts",requireForTest=createRequire(import.meta.url),loaded={exports:{}};let calls=0;
   const output=ts.transpileModule(readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   vm.runInThisContext("(function(require,module,exports){"+output+"\n})",{filename})((name:string)=>{
+    if(name==="@/features/tupad/management/live-providers.server")return {searchProductionRecords:searchSyntheticRecords};
     if(name==="@/lib/auth/server")return {requireActiveProfile:async()=>{calls++;return context;}};
     if(name==="@/features/search/transport.server")return requireForTest("../../src/features/search/transport.server.ts");
     throw new Error("UNEXPECTED_IMPORT");

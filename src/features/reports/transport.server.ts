@@ -3,14 +3,14 @@ import { AccessError,assertPermission } from "@/lib/auth/policy";
 import type { AuthorizationContext } from "@/lib/auth/types";
 import { ReportError,generateSyntheticReport } from "./service.server";
 import { reportFilename,summaryCsv } from "./csv";
-import { MAX_REPORT_BYTES } from "./model";
+import { MAX_REPORT_BYTES, type ReportPreview } from "./model";
 
 const privateHeaders={"Cache-Control":"private, no-store",Vary:"Cookie, Origin","X-Content-Type-Options":"nosniff"};
 const failure=(status:number)=>Response.json({error:status===400?"Report selection is invalid.":status===413?"Report exceeds the demonstration size limit.":status===409?"This report is unavailable for export.":status===503?"Reports are temporarily unavailable.":"Report access is unavailable."},{status,headers:privateHeaders});
 /** Same strict Origin/Host convention as Search/Server Actions: NextURL may
  * canonicalize loopback names. No forwarded-host trust, query-string data,
  * supplied filenames/actors, public cache, raw logging or database writes. */
-export async function handleReportRequest(request:Request,getContext:()=>Promise<AuthorizationContext>,operation:"preview"|"export"){
+export async function handleReportRequest(request:Request,getContext:()=>Promise<AuthorizationContext>,operation:"preview"|"export",generate:(context:AuthorizationContext,input:unknown,exporting:boolean)=>ReportPreview|Promise<ReportPreview>=generateSyntheticReport){
   try{
     const origin=request.headers.get("origin"),host=request.headers.get("host"),url=new URL(request.url);
     if(request.method!=="POST"||!origin||!host||request.headers.get("sec-fetch-site")==="cross-site")return failure(403);
@@ -24,7 +24,7 @@ export async function handleReportRequest(request:Request,getContext:()=>Promise
     finally{reader.releaseLock();}
     let input:unknown;
     try{const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}input=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return failure(400);}
-    const report=generateSyntheticReport(context,input,operation==="export");
+    const report=await generate(context,input,operation==="export");
     if(operation==="preview"){
       const output=JSON.stringify(report);if(new TextEncoder().encode(output).byteLength>MAX_REPORT_BYTES)return failure(413);
       return new Response(output,{headers:{...privateHeaders,"Content-Type":"application/json; charset=utf-8"}});

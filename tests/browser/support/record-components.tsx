@@ -1,3 +1,4 @@
+import { TupadDirectoryFixture } from "./tupad-directory";
 import { useState } from "react";
 import { z } from "zod";
 import { RecordsTable, type RecordColumn } from "../../../src/components/records/data-table";
@@ -14,7 +15,10 @@ const getId = (row: typeof data[number]) => row.id;
 const searchValues = (row: typeof data[number]) => [row.label];
 
 // Test-only UI. No real mutation handler or application route imports this file.
-export function RecordComponentsFixture({ records }: { records: readonly TupadDemoRecord[] }) {
+export function RecordComponentsFixture(props:{records:readonly TupadDemoRecord[]}) {
+  return new URLSearchParams(location.search).has("live-directory")?<TupadDirectoryFixture/>:<RecordComponentsContent {...props}/>;
+}
+function RecordComponentsContent({ records }: { records: readonly TupadDemoRecord[] }) {
   const params = new URLSearchParams(window.location.search);
   const [state, setState] = useState<"ready" | "loading" | "error">(params.has("loading") ? "loading" : params.has("error") ? "error" : "ready");
   const [saved, setSaved] = useState(0);

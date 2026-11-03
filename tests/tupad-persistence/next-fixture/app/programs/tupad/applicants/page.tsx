@@ -2,7 +2,7 @@ import ActualPage from "@/app/(workspace)/programs/tupad/applicants/page";
 import { cookies } from "next/headers";
 import { requirePageAccess } from "@/lib/auth/server";
 import { TupadImportWorkspace } from "../../../../../../tupad-import/preview/records-workspace";
-export default async function Page(){
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   await requirePageAccess("/programs/tupad/applicants");
-  return (await cookies()).get("tupad-private-parser-test")?.value==="synthetic-only"?<TupadImportWorkspace category="Applicants"/>:await ActualPage();
+  return (await cookies()).get("tupad-private-parser-test")?.value==="synthetic-only"?<TupadImportWorkspace category="Applicants"/>:await ActualPage({searchParams});
 }

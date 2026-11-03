@@ -1,0 +1,48 @@
+import "server-only";
+import { sql } from "drizzle-orm";
+import { assertPermission, assertProgramAccess } from "@/lib/auth/policy";
+import type { AuthorizationContext } from "@/lib/auth/types";
+import { withTupadRead, loadTupadCounts } from "./live-records.server";
+import { SYNTHETIC_SEARCH_PROVIDERS, type SearchProvider } from "@/features/search/providers.server";
+import { searchSyntheticRecords } from "@/features/search/service.server";
+import { SEARCH_MODULES } from "@/features/search/model";
+import { REPORT_INPUT, REPORT_RESPONSE, type ReportPreview } from "@/features/reports/model";
+import { ReportError, generateSyntheticReport } from "@/features/reports/service.server";
+
+import { summarizeTupadCounts } from "./live-summary";
+
+const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.program==="TUPAD")!,async search(context,query,{offset,limit}){
+  assertPermission(context,"search.use");assertProgramAccess(context,"TUPAD","tupad.view");
+  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0||limit>50)throw new Error("INVALID_SEARCH_WINDOW");
+  const pattern=`%${query.replace(/[\\%_]/g,"\\$&")}%`;
+  return withTupadRead(async tx=>{
+    const where=sql`concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) ILIKE ${pattern}
+      OR p.barangay ILIKE ${pattern} OR p.municipality ILIKE ${pattern} OR b.label ILIKE ${pattern}
+      OR COALESCE(r.application_decision,r.workflow_status::text,'No recorded status') ILIKE ${pattern}`;
+    const [count]=await tx.execute<{total:number}>(sql`SELECT count(*)::int AS total FROM app.tupad_records r JOIN app.tupad_people p ON p.id=r.person_id JOIN app.tupad_batches b ON b.id=r.batch_id AND b.year=r.year WHERE ${where}`);
+    const hits=await tx.execute<{key:string;title:string;summary:string;status:string}>(sql`SELECT r.id::text AS key,concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) AS title,
+      left(concat_ws(' · ',p.barangay,p.municipality,b.label),240) AS summary,COALESCE(r.application_decision,r.workflow_status::text,'No recorded status') AS status
+      FROM app.tupad_records r JOIN app.tupad_people p ON p.id=r.person_id JOIN app.tupad_batches b ON b.id=r.batch_id AND b.year=r.year
+      WHERE ${where} ORDER BY p.last_name,p.first_name,r.id LIMIT ${limit} OFFSET ${offset}`);
+    return {total:count.total,hits:Array.from(hits)};
+  });
+}};
+
+export async function searchProductionRecords(context:AuthorizationContext,input:unknown) {
+  const providers=SYNTHETIC_SEARCH_PROVIDERS.map(provider=>provider.module.program==="TUPAD"?liveSearch:provider);
+  return searchSyntheticRecords(context,input,providers,"mixed");
+}
+
+export async function generateProductionReport(context:AuthorizationContext,input:unknown,exporting=false,readCounts=loadTupadCounts):Promise<ReportPreview> {
+  const parsed=REPORT_INPUT.safeParse(input);if(!parsed.success)throw new ReportError("invalid");
+  if(parsed.data.program!=="TUPAD")return generateSyntheticReport(context,input,exporting);
+  assertPermission(context,"reports.view");assertPermission(context,"reports.generate");if(exporting)assertPermission(context,"reports.export");
+  assertProgramAccess(context,"TUPAD","tupad.view");
+  const request=parsed.data;if(request.type!=="program-summary")throw new ReportError("invalid");
+  const statuses=["Pending","Approved","Released","Completed","Pending Review","Not Approved","No recorded status"];
+  if(request.status!=="all"&&!statuses.includes(request.status))throw new ReportError("invalid");
+  const base:ReportPreview={...request,source:"verified",state:"unavailable",programLabel:"TUPAD",reportName:"TUPAD · Decision / workflow summary",periodBasis:"All program years; application decision takes precedence over workflow status",generatedBy:"Authenticated operator",generatedAt:new Date().toISOString(),total:null,excludedUndated:null,counts:[],artaRows:[],reason:""};
+  if(request.period!=="all")return {...base,reason:"TUPAD records have program years, not approved monthly application dates. Choose all periods."};
+  const {counts,total}=summarizeTupadCounts(await readCounts(),request.status);
+  return REPORT_RESPONSE.parse({...base,state:total?"ready":"empty",total,excludedUndated:0,counts});
+}

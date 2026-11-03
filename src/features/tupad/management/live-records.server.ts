@@ -1,73 +1,73 @@
 import "server-only";
+import { cache } from "react";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
 import { readDatabaseEnvironment } from "@/db/environment";
 import * as foundation from "@/db/schema";
-import { createTupadReadRepository } from "./read-repository";
+import { assertProgramAccess } from "@/lib/auth/policy";
+import { requireActiveProfile } from "@/lib/auth/server";
+import { createTupadReadRepository, getTupadDetailAccess } from "./read-repository";
+import { tupadListQuery, tupadDetailQuery } from "./read-model";
 import { TupadPersistenceError } from "../persistence/errors";
-import type { ManagedRecord } from "./model";
+import type { TupadTransaction } from "../persistence/repository";
+import type { TupadCategory } from "./model";
+import { getTupadRuntimeDatabase } from "./runtime.server";
 
-type HostedTupadListRow = {
-  id: string; tupadId: string | null; fullName: string | null; firstName: string | null; middleName: string | null; lastName: string | null; extensionName: string | null; barangay: string | null; municipality: string | null;
-  year: number; batchId: string; batchLabel: string; category: "Beneficiaries" | "Applicants";
-  applicationDecision: "Pending Review" | "Approved" | "Not Approved" | null; workflowStatus: "Pending" | "Approved" | "Released" | "Completed" | null;
-  participationKind: "MANUAL_ENTRY" | "PAYROLL_WORKSHEET" | "DIDNT_WORK" | "HISTORICAL_REGISTRY";
-  daysWorked: number | null; validationDisposition: "valid" | "warning"; version: number;
-};
-
-async function readHostedTupadDirectory(directory: "Beneficiaries" | "Applicants") {
-  const configuration = readDatabaseEnvironment({
-    DATABASE_URL: process.env.TUPAD_READ_DATABASE_URL,
-    DATABASE_SSL_CA: process.env.DATABASE_SSL_CA,
-    NODE_ENV: process.env.NODE_ENV,
-  }, "runtime");
-  const client = postgres(configuration.connectionUrl, { ssl: configuration.ssl, prepare: false, max: 1, connect_timeout: 10, idle_timeout: 15, onnotice() {} });
-  try {
-    const database = drizzle(client, { schema: foundation, logger: false });
-    return await database.transaction(async tx => {
-      const [identity] = await tx.execute(sql`SELECT current_database() AS database, current_user AS role, current_setting('transaction_read_only') AS read_only`);
-      if (identity?.database !== "postgres" || identity.role !== "epeso_tupad_reader" || identity.read_only !== "on") throw new TupadPersistenceError("unavailable");
-      const repository = createTupadReadRepository(tx);
-      return await repository.listAll(directory) as HostedTupadListRow[];
-    }, { accessMode: "read only", isolationLevel: "repeatable read" });
-  } finally {
-    await client.end({ timeout: 3 });
+let reader: ReturnType<typeof drizzle<typeof foundation>> | undefined;
+export async function withTupadRead<T>(run: (tx: TupadTransaction) => Promise<T>): Promise<T> {
+  const context = await requireActiveProfile();
+  assertProgramAccess(context, "TUPAD", "tupad.view");
+  let database;
+  if (process.env.TUPAD_DATABASE_URL) database = await getTupadRuntimeDatabase();
+  else {
+    if (!reader) {
+      const config = readDatabaseEnvironment({ DATABASE_URL: process.env.TUPAD_READ_DATABASE_URL, DATABASE_SSL_CA: process.env.DATABASE_SSL_CA, NODE_ENV: process.env.NODE_ENV });
+      const client = postgres(config.connectionUrl, { ssl: config.ssl, prepare: false, max: 2, connect_timeout: 10, idle_timeout: 20, onnotice() {} });
+      reader = drizzle(client, { schema: foundation, logger: false });
+    }
+    database = reader;
   }
+  return database.transaction(run, { accessMode: "read only", isolationLevel: "repeatable read" });
 }
 
-function text(value: string | number | null | undefined) {
-  return value == null ? "" : String(value);
+export { managedRecordFromHostedRow } from "./hosted-model";
+import { managedRecordFromHostedRow } from "./hosted-model";
+
+export async function loadHostedTupadRecords(directory: TupadCategory) {
+  return withTupadRead(async tx => (await createTupadReadRepository(tx).listAll(directory)).map(managedRecordFromHostedRow));
 }
 
-export function managedRecordFromHostedRow(row: HostedTupadListRow): ManagedRecord {
-  return {
-    id: row.id,
-    personId: row.id,
-    submissionId: undefined,
-    category: row.category,
-    year: row.year,
-    batchId: row.batchId,
-    values: {
-      tupadId: text(row.tupadId), firstName: text(row.firstName), middleName: text(row.middleName), lastName: text(row.lastName), extensionName: text(row.extensionName),
-      sex: "", birthdate: "", contact: "", street: "", barangay: text(row.barangay), municipality: text(row.municipality), province: "",
-      batchPeriod: text(row.batchLabel), status: text(row.workflowStatus), daysWorked: text(row.daysWorked), dailyWage: "", totalAmount: "",
-    },
-    duplicateReview: true,
-    workflowStatus: row.workflowStatus,
-    paymentStatus: null,
-    registrationState: null,
-    participationKind: row.participationKind,
-    version: row.version,
-    duplicateWarning: row.validationDisposition === "warning",
-    applicationDecision: row.applicationDecision,
-    decisionHistory: [],
-    sourceFile: "Imported workbook",
-    sourceSheet: row.participationKind === "DIDNT_WORK" ? "DIDNT WORK" : "PAYROLL / historical",
-  };
+export async function loadTupadDirectory(input: unknown) {
+  const query = tupadListQuery.parse(input);
+  return withTupadRead(async tx => {
+    const page = await createTupadReadRepository(tx).list(query);
+    const batches = await tx.execute<{ id: string; year: number; label: string }>(sql`SELECT id,year,label FROM app.tupad_batches ORDER BY year DESC,label,id`);
+    const [summary] = await tx.execute<{ records: number; batches: number; years: number; review: number }>(sql`
+      SELECT count(*)::int AS records,count(DISTINCT batch_id)::int AS batches,count(DISTINCT year)::int AS years,
+        count(*) FILTER (WHERE validation_disposition='warning')::int AS review FROM app.tupad_records
+      WHERE CASE WHEN ${query.directory}='Beneficiaries' THEN category='Beneficiaries' OR application_decision='Approved'
+        ELSE category='Applicants' AND application_decision IS DISTINCT FROM 'Approved' END`);
+    return { records: page.rows.map(managedRecordFromHostedRow), total: page.total, query, batches: Array.from(batches), summary };
+  });
+}
+export type TupadDirectoryPage = Awaited<ReturnType<typeof loadTupadDirectory>>;
+
+export async function loadTupadDetail(input: unknown) {
+  const query = tupadDetailQuery.parse(input);
+  return withTupadRead(async tx => {
+    const rights = await getTupadDetailAccess(tx);
+    const row = await createTupadReadRepository(tx).get(query.id, query.directory, rights.history, {actor:rights.history,dependent:rights.dependent,issues:true});
+    if (!row) throw new TupadPersistenceError("not_found");
+    return managedRecordFromHostedRow(row);
+  });
 }
 
-export async function loadHostedTupadRecords(directory: "Beneficiaries" | "Applicants") {
-  const rows = await readHostedTupadDirectory(directory);
-  return rows.map(managedRecordFromHostedRow);
-}
+// Request-scoped, never shared between users or persisted across requests.
+export const loadTupadCounts = cache(async () => withTupadRead(async tx => {
+  const rows = await tx.execute<{ category: string; decision: string | null; workflow: string | null; year: number; count: number }>(sql`
+    SELECT CASE WHEN application_decision='Approved' THEN 'Beneficiaries' ELSE category END AS category,
+      application_decision AS decision,workflow_status AS workflow,year,count(*)::int AS count
+    FROM app.tupad_records GROUP BY 1,2,3,4 ORDER BY 1,4,2,3`);
+  return Array.from(rows);
+}));

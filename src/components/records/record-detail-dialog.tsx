@@ -22,11 +22,12 @@ export type RecordDetailSection = {
  * network request or implicit permission check; the server owns disclosure.
  */
 export function RecordDetailDialog({ triggerLabel, trigger, title, description,
-  status, notice, sections, unavailable = false, presentation = "dialog", actionMenu = false, footerActions,
+  status, notice, sections, unavailable = false, presentation = "dialog", actionMenu = false, footerActions, onOpenChange,
 }: {
   triggerLabel: string; trigger?: ReactNode; title: string; description: string;
   status?: ReactNode; notice?: ReactNode; sections: readonly RecordDetailSection[];
   unavailable?: boolean;
+  onOpenChange?: (open:boolean)=>void;
   presentation?: "dialog" | "drawer";
   actionMenu?: boolean;
   footerActions?: (close:()=>void)=>ReactNode;
@@ -44,10 +45,10 @@ export function RecordDetailDialog({ triggerLabel, trigger, title, description,
   const Title = presentation === "drawer" ? SheetTitle : DialogTitle;
   const Description = presentation === "drawer" ? SheetDescription : DialogDescription;
   const Close = presentation === "drawer" ? SheetClose : DialogClose;
-  return <Root open={open} onOpenChange={setOpen}>
+  return <Root open={open} onOpenChange={value=>{setOpen(value);onOpenChange?.(value);}}>
     {/* Remove the menu portal on handoff: its outgoing desktop anchor must not
         widen the page if the viewport changes while the drawer closes. */}
-    {actionMenu ? <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}><DropdownMenuTrigger render={<Button ref={menuRef} type="button" variant="ghost" size="icon" aria-label={triggerLabel}/>}><Ellipsis aria-hidden="true" className="size-4"/></DropdownMenuTrigger>{menuOpen && <DropdownMenuContent align="end"><DropdownMenuItem onClick={()=>{setMenuOpen(false);setOpen(true);}}><Eye aria-hidden="true" className="size-4"/>View details</DropdownMenuItem></DropdownMenuContent>}</DropdownMenu> : <Trigger render={<Button ref={triggerRef} type="button" variant="link" aria-label={triggerLabel}
+    {actionMenu ? <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}><DropdownMenuTrigger render={<Button ref={menuRef} type="button" variant="ghost" size="icon" aria-label={triggerLabel}/>}><Ellipsis aria-hidden="true" className="size-4"/></DropdownMenuTrigger>{menuOpen && <DropdownMenuContent align="end"><DropdownMenuItem onClick={()=>{setMenuOpen(false);setOpen(true);onOpenChange?.(true);}}><Eye aria-hidden="true" className="size-4"/>View details</DropdownMenuItem></DropdownMenuContent>}</DropdownMenu> : <Trigger render={<Button ref={triggerRef} type="button" variant="link" aria-label={triggerLabel}
       className="h-auto max-w-full justify-start p-0 text-left leading-relaxed whitespace-normal underline underline-offset-4" />}>
       {trigger ?? "View details"}
     </Trigger>}

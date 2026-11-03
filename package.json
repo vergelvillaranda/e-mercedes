@@ -2,12 +2,17 @@
   "name": "e-peso-mercedes",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
+    "tupad:check": "node --conditions=react-server --import tsx scripts/tupad-runtime-check.ts",
+    "test:tupad:runtime": "node --conditions=react-server --import tsx tests/tupad-management/runtime-grants.integration.ts --isolated-tupad-t3",
     "test:db": "node --conditions=react-server --import tsx --test tests/db/*.test.ts",
     "test:auth": "node --import tsx --test tests/auth/*.test.ts",
     "test:auth:integration": "node --import tsx tests/auth/session-handoff.integration.test.ts",

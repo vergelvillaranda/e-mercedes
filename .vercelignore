@@ -1,0 +1,11 @@
+.git/
+.next/
+.r03-artifacts/
+dist/
+docs/
+PROJECT_HANDOVER.md
+test-results/
+playwright-report/
+.env*
+!.env.example
+*.tsbuildinfo

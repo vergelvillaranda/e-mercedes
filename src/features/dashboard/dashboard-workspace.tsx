@@ -1,16 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatisticsGrid } from "./presentation";
-import { CrossProgramAnalytics, ProgramAnalyticsDetail, SyntheticKpis } from "./analytics-overview";
 import { ActivityFeed } from "./activity-feed";
 import { ActivitiesCalendar } from "./activities-calendar";
 import { LmiViewer } from "./lmi-viewer";
 import { monthLabel } from "./dates";
 import type { DashboardSnapshot } from "./model";
+
+// The office overview does not need the charting library. Load it only when
+// the analytics preview is rendered, with stable space while it arrives.
+function AnalyticsLoading() {
+  return <div role="status" aria-busy="true" className="min-h-48 rounded-xl border bg-card p-4 text-sm text-muted-foreground">Loading analytics…</div>;
+}
+const SyntheticKpis = dynamic(() => import("./analytics-overview").then(module => module.SyntheticKpis), { loading: AnalyticsLoading });
+const CrossProgramAnalytics = dynamic(() => import("./analytics-overview").then(module => module.CrossProgramAnalytics), { loading: AnalyticsLoading });
+const ProgramAnalyticsDetail = dynamic(() => import("./analytics-overview").then(module => module.ProgramAnalyticsDetail), { loading: AnalyticsLoading });
 
 export function DashboardWorkspace({ snapshot }: { snapshot: DashboardSnapshot }) {
   const [module, setModule] = useState("all"), [detail, setDetail] = useState(snapshot.analytics.programs[0]?.program ?? "TUPAD");
@@ -27,7 +36,7 @@ export function DashboardWorkspace({ snapshot }: { snapshot: DashboardSnapshot }
     </div>
     <div className="dashboard-context-row">
     <aside aria-label="Dashboard data source notice" className="dashboard-source-notice flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2 rounded-lg border border-white/70 px-3 py-2 text-xs">
-      <details className="min-w-0 flex-1 text-muted-foreground"><summary className="cursor-pointer rounded-sm text-xs font-semibold text-primary">{snapshot.mode === "demonstration" ? "Synthetic preview · Fictional samples only" : "Office overview · Live analytics not connected"}</summary><p className="mt-2 font-medium">About data availability</p><p className="mt-1">{snapshot.mode === "demonstration" ? "Synthetic demonstration mode · Not government-office results. Bounded dashboard samples are separate from full module workspaces. Illustrative timelines are not recorded dates. Activities and calendar entries are fictional. Only authorized scopes are included." : "Unavailable statistics are not zero. No live program records or raw audit data are queried by this dashboard."} Program metrics remain unavailable until their definitions and sources are approved.</p></details>
+      <details className="min-w-0 flex-1 text-muted-foreground"><summary className="cursor-pointer rounded-sm text-xs font-semibold text-primary">{snapshot.mode === "demonstration" ? "Synthetic preview · Fictional samples only" : "Office overview · TUPAD database counts"}</summary><p className="mt-2 font-medium">About data availability</p><p className="mt-1">{snapshot.mode === "demonstration" ? "Synthetic demonstration mode · Not government-office results. Bounded dashboard samples are separate from full module workspaces. Illustrative timelines are not recorded dates. Activities and calendar entries are fictional. Only authorized scopes are included." : "TUPAD totals use database records across all program years. Other unavailable statistics are not zero."} Program metrics remain unavailable until their definitions and sources are approved.</p></details>
       <Link className="rounded text-[11px] font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring" href={snapshot.mode === "demonstration" ? "/dashboard" : "/dashboard?mode=demonstration"}>{snapshot.mode === "demonstration" ? "Return to office overview" : "Preview synthetic analytics"}</Link>
     </aside>
     {snapshot.mode === "demonstration" &&

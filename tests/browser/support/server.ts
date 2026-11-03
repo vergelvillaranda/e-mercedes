@@ -96,9 +96,14 @@ const server=createServer(async(request,response)=>{
     if(offlineBoundaryViolationCount()){json(response,{error:"Offline boundary violation"},503);return;}
     if(url.pathname==="/__r03/health"){json(response,{r03SyntheticOnly:true,auth:"mocked",database:"memory",nextWireProtocol:false});return;}
     if(url.pathname==="/__r03/script.js"){response.writeHead(200,{"Content-Type":"application/javascript"});response.end(assets.script);return;}
+    if(url.pathname.startsWith("/__r03/chunks/")){
+      const chunk=assets.chunks.get(url.pathname.slice("/__r03/chunks/".length));
+      response.writeHead(chunk?200:404,{"Content-Type":"application/javascript"});response.end(chunk??"");return;
+    }
     if(url.pathname==="/__r03/style.css"){response.writeHead(200,{"Content-Type":"text/css"});response.end(assets.css);return;}
     if(url.pathname==="/__r03/font.woff2"&&assets.font){response.writeHead(200,{"Content-Type":"font/woff2"});response.end(assets.font);return;}
     if(url.pathname==="/church1.png"&&request.method==="GET"){response.writeHead(200,{"Content-Type":"image/png"});response.end(readFileSync("public/church1.png"));return;}
+    if(url.pathname==="/church1.webp"&&request.method==="GET"){response.writeHead(200,{"Content-Type":"image/webp"});response.end(readFileSync("public/church1.webp"));return;}
     if(request.method==="POST"&&request.headers.origin!==localOrigin){json(response,{error:"Local fixture origin required"},403);return;}
     const h=fixture(request,response);
     if(url.pathname==="/__r03/scenario"&&request.method==="POST"){

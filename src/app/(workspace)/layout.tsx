@@ -13,5 +13,5 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
   ).map(([href]) => href);
   const reference = new Date().toISOString();
   return <AppShell user={{ fullName: context.profile.fullName, username: context.profile.username, roleName: context.role.name }} allowedHrefs={allowedHrefs}
-    notifications={getDemoNotifications(context, reference)} notificationReference={reference}>{children}</AppShell>;
+    notifications={getDemoNotifications(context, reference).filter(item=>item.module!=="TUPAD")} notificationReference={reference}>{children}</AppShell>;
 }

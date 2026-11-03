@@ -77,7 +77,7 @@ test("production notification boundary has no persistence, realtime, credentials
   assert.match(source, /import "server-only"/); assert.doesNotMatch(source, /process\.env|fetch\(|getDatabase|createClient|\.channel\(|console\./);
   const client = readFileSync("src/features/notifications/notification-center.tsx", "utf8");
   assert.doesNotMatch(client, /localStorage|sessionStorage|fetch\(|auth\.admin|dangerouslySetInnerHTML/);
-  const forms = readFileSync("src/components/records/record-form-dialog.tsx", "utf8");
+  const forms = readFileSync("src/components/records/record-form-fields.tsx", "utf8");
   assert.match(forms, /if \(result\.ok\) \{ if \(feedback\) notifyActionSuccess/);
   assert.match(readFileSync("src/app/globals.css", "utf8"), /prefers-reduced-motion: reduce/);
 });

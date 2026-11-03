@@ -11,7 +11,7 @@ export async function buildBrowserFixture() {
   process.stderr.write("R03_FIXTURE_BUILD webpack\n");
   await new Promise<void>((resolve,reject)=>{
     const compiler=webpack({ mode:"production",devtool:false,context:root,
-      entry:path.join(root,"tests/browser/support/app.tsx"),output:{path:output,filename:"fixture.js"},
+      entry:path.join(root,"tests/browser/support/app.tsx"),output:{path:output,filename:"fixture.js",chunkFilename:"[id].[contenthash].js",publicPath:"/__r03/chunks/",clean:true},
       resolve:{extensions:[".tsx",".ts",".js"],alias:{"@":path.join(root,"src")}},
       module:{rules:[{test:/\.css$/,type:"asset/source"},{test:/\.tsx?$/,exclude:/node_modules/,use:[path.join(root,"tests/browser/support/typescript-loader.cjs")]}]},
       // PageHeader brings Next's Link through breadcrumbs. Next normally inlines
@@ -37,8 +37,11 @@ export async function buildBrowserFixture() {
   try {const candidates=await readdir(".next/static/media");const name=candidates.find(x=>x.endsWith("-s.p.woff2"));if(name)font=await readFile(path.join(".next/static/media",name));}catch{/* Offline fallback; report absence instead of fetching. */}
   const css=(font?'@font-face{font-family:R03Bricolage;src:url(/__r03/font.woff2) format("woff2");font-weight:100 900;font-display:swap}:root{--font-bricolage-grotesque:R03Bricolage;}\n':"")+processed.css;
   const script=await readFile(path.join(output,"fixture.js"));
-  if(/signInWithPassword|DATABASE_URL|createServerSupabaseClient/.test(script.toString("utf8"))||!script.includes(Buffer.from("/__r03/login")))throw new Error("R03_BROWSER_BUNDLE_BOUNDARY_FAILED");
-  if(["DEMO-CONTACT-003","DEMO-ONLY-tupad-payroll.xlsx","1990-01-15","demo.operator.01","Fictional Office Account 01"].some(value=>script.includes(Buffer.from(value))))throw new Error("SYNTHETIC_DETAIL_BUNDLE_DISCLOSURE");
+  const chunks=new Map<string,Buffer>();
+  for(const name of await readdir(output))if(name.endsWith(".js")&&name!=="fixture.js")chunks.set(name,await readFile(path.join(output,name)));
+  const allScripts=Buffer.concat([script,...chunks.values()]);
+  if(/signInWithPassword|DATABASE_URL|createServerSupabaseClient/.test(allScripts.toString("utf8"))||!script.includes(Buffer.from("/__r03/login")))throw new Error("R03_BROWSER_BUNDLE_BOUNDARY_FAILED");
+  if(["DEMO-CONTACT-003","DEMO-ONLY-tupad-payroll.xlsx","1990-01-15","demo.operator.01","Fictional Office Account 01"].some(value=>allScripts.includes(Buffer.from(value))))throw new Error("SYNTHETIC_DETAIL_BUNDLE_DISCLOSURE");
   process.stderr.write("R03_FIXTURE_BUILD ready\n");
-  return {script,css,font};
+  return {script,chunks,css,font};
 }

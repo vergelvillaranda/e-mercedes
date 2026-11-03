@@ -189,6 +189,25 @@ async function main(){
       const invalid={...plan,digest:createHash("sha256").update("invalid synthetic manifest").digest("hex"),rows:plan.rows.map((row,index)=>index===0?{...row,sourceFile:"NOT-APPROVED.xlsx"}:row)};
       try{await applySyntheticTupadMigration(db,invalid,ids.SUPER_ADMIN,true);}catch{rejected=true;}check(rejected);check(await counts()===before);
     });
+    await scenario("persistent record corrections use restricted grants, preserve provenance, reject stale/denied writes and roll back audit failures",async()=>{
+      await maintenance.unsafe(`GRANT SELECT ON app.tupad_people,app.tupad_records TO ${runtime}; GRANT UPDATE(first_name,middle_name,last_name,extension_name,sex,birthdate,contact,street,barangay,municipality,province,updated_at) ON app.tupad_people TO ${runtime}; GRANT UPDATE(tupad_id,days_worked,daily_wage,total_amount) ON app.tupad_records TO ${runtime}`);
+      const data=input(),created=success(await service("SUPER_ADMIN").create(data));
+      const update={id:created.id,expectedVersion:created.version,values:{...data.values,contact:"Fictional corrected contact",dailyWage:"12.34"}};
+      const saved=success(await service("SUPER_ADMIN").update(update));check(saved.version===created.version+1);
+      const [row]=await maintenance`SELECT r.version,r.daily_wage,r.source_file,p.contact FROM app.tupad_records r JOIN app.tupad_people p ON p.id=r.person_id WHERE r.id=${created.id}`;
+      check(row.contact===update.values.contact&&row.daily_wage==="12.34"&&row.source_file===null);
+      denial(await service("SUPER_ADMIN").update(update),"conflict");
+      denial(await service("VIEWER").update({...update,expectedVersion:saved.version}));
+      await maintenance.unsafe("CREATE FUNCTION app.t3_edit_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Synthetic audit refusal' USING ERRCODE='42501'; END; $$; CREATE TRIGGER t3_edit_audit_failure BEFORE INSERT ON app.audit_logs FOR EACH ROW WHEN (NEW.action='UPDATE') EXECUTE FUNCTION app.t3_edit_audit_failure()");
+      try{const failure=await service("SUPER_ADMIN").update({...update,expectedVersion:saved.version,values:{...update.values,contact:"Must roll back"}});check(!failure.ok);}
+      finally{await maintenance.unsafe("DROP TRIGGER t3_edit_audit_failure ON app.audit_logs; DROP FUNCTION app.t3_edit_audit_failure()");}
+      const [after]=await maintenance`SELECT r.version,p.contact FROM app.tupad_records r JOIN app.tupad_people p ON p.id=r.person_id WHERE r.id=${created.id}`;check(after.version===saved.version&&after.contact===update.values.contact);
+      const [historical]=await maintenance`SELECT id,source_file,source_sheet,source_row,source_artifact_sha256,category FROM app.tupad_records WHERE participation_kind='HISTORICAL_REGISTRY' LIMIT 1`;
+      check(Boolean(historical));
+      success(await service("SUPER_ADMIN").update({id:historical.id,expectedVersion:1,values:{...Object.fromEntries(managedPersonalFields.map(field=>[field.name,""])),contact:"Fictional historical correction"}}));
+      const [provenance]=await maintenance`SELECT source_file,source_sheet,source_row,source_artifact_sha256,category FROM app.tupad_records WHERE id=${historical.id}`;
+      check(Object.entries(provenance).every(([key,value])=>value===historical[key]));
+    });
     process.stdout.write(JSON.stringify({sqlScenariosPassed:passed,sqlScenariosFailed:failed,assertions,syntheticOnly:true,hostedAccess:false})+"\n");
     if(failed)process.exitCode=1;
   }finally{await fixture.cleanup();process.stdout.write(JSON.stringify({cleanup:"task-created container, volume, image copy and temporary directory removed",retainedResources:"unchanged"})+"\n");}

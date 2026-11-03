@@ -15,3 +15,6 @@ export async function getTupadActionDatabase(){
   if(identity.db!==database||identity.who!==username||identity.marker!=="epeso_t3_disposable"||!identity.local||identity.listen!==""||!identity.restricted||identity.temp||identity.ddl||identity.schema_create||identity.membership)throw new Error("T3_TEST_CATALOG_REFUSED");
   return drizzle(client,{schema,logger:false});
 }
+
+// The normalized production actions use their dedicated runtime boundary.
+export async function getTupadRuntimeDatabase(){return getTupadActionDatabase();}

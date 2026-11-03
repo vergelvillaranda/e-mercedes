@@ -51,8 +51,9 @@ test("approved Settings categories and preview never add fake live operations",(
 });
 test("Settings hero uses the approved church image with clouds",()=>{
   const css=readFileSync("src/app/globals.css","utf8"),image=readFileSync("public/church1.png");
-  assert.match(css,/url\("\/church1\.png"\)/);assert.doesNotMatch(css,/url\("\/church\.png"\)/);
+  assert.match(css,/url\("\/church1\.webp"\)/);assert.doesNotMatch(css,/url\("\/church\.png"\)/);
   assert.equal(image.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  assert.ok(readFileSync("public/church1.webp").byteLength < image.byteLength / 10);
 });
 test("sidebar has a single shell-owned state and retains permission-filtered icon navigation",()=>{
   const shell=readFileSync("src/components/layout/app-shell.tsx","utf8"),navigation=readFileSync("src/components/layout/sidebar-navigation.tsx","utf8"),preference=readFileSync("src/components/layout/sidebar-preference.tsx","utf8");
@@ -93,7 +94,7 @@ test("compiled freshness checks use source contents, not restored/future filesys
   const root=mkdtempSync(path.join(tmpdir(),"e-peso-settings-fingerprint-"));
   try{
     for(const dir of ["src/app","tests/ui","public","tests/dashboard","tests/tupad-import/preview","tests/tupad-persistence/next-fixture/app"])mkdirSync(path.join(root,dir),{recursive:true});
-    for(const name of ["src/app/favicon.ico","src/app/icon.png","src/app/apple-icon.png","public/peso-mark.png","public/dtr-logo.png","public/church1.png"])writeFileSync(path.join(root,name),"synthetic-branding-fixture");
+    for(const name of ["src/app/favicon.ico","src/app/icon.png","src/app/apple-icon.png","public/peso-mark.png","public/dtr-logo.png","public/church1.png","public/church1.webp"])writeFileSync(path.join(root,name),"synthetic-branding-fixture");
     const source=path.join(root,"src/fixture.ts");writeFileSync(source,"export const fixture = 1;");
     writeFileSync(path.join(root,"tests/tupad-persistence/next-fixture/next.config.mjs"),"// synthetic configuration");
     const mock=path.join(root,"tests/tupad-persistence/next-fixture/mock-auth.ts");writeFileSync(mock,"// synthetic mocked identity v1");

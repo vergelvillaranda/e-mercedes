@@ -2,15 +2,17 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import type { AuthorizationContext } from "@/lib/auth/types";
 import { canPerformProgramOperation } from "@/lib/auth/policy";
-import { getTupadActionDatabase } from "../persistence/action-runtime";
+import { getTupadRuntimeDatabase as getTupadActionDatabase } from "./runtime.server";
 import { canCreateManagedTupad, canReviewManagedTupad } from "./policy";
 import { tupadCreatorAuthorizations, tupadReviewerAuthorizations } from "./schema";
 
 export async function managedTupadCapabilities(context:AuthorizationContext){
+  let writable=false;
+  try { await getTupadActionDatabase(); writable=true; } catch { /* Read-only until a restricted writer is configured. */ }
   let individual=false;
   if(context.role.key==="STAFF"){
     try{
-      const db=await getTupadActionDatabase(); // unbound in hosted application
+      const db=await getTupadActionDatabase();
       const [row]=await db.select({id:tupadCreatorAuthorizations.userId}).from(tupadCreatorAuthorizations).where(eq(tupadCreatorAuthorizations.userId,context.user.id)).limit(1);
       individual=Boolean(row);
     }catch{ /* No designation/configuration means no STAFF create affordance. */ }
@@ -21,7 +23,7 @@ export async function managedTupadCapabilities(context:AuthorizationContext){
       const db=await getTupadActionDatabase();
       const rows=await db.select({capability:tupadReviewerAuthorizations.capability}).from(tupadReviewerAuthorizations).where(eq(tupadReviewerAuthorizations.userId,context.user.id));
       decide=rows.some(row=>row.capability==="decide");reopen=rows.some(row=>row.capability==="reopen");
-    }catch{ /* Unbound connector/missing designation fails closed. */ }
+    }catch{ /* Missing configuration/designation fails closed. */ }
   }
-  return {view:canPerformProgramOperation(context,"TUPAD","tupad.view"),create:canCreateManagedTupad(context,individual),decide:canReviewManagedTupad(context,decide),reopen:canReviewManagedTupad(context,reopen)};
+  return {view:canPerformProgramOperation(context,"TUPAD","tupad.view"),writable,update:writable&&canPerformProgramOperation(context,"TUPAD","tupad.update"),create:writable&&canCreateManagedTupad(context,individual),decide:writable&&canReviewManagedTupad(context,decide),reopen:writable&&canReviewManagedTupad(context,reopen)};
 }

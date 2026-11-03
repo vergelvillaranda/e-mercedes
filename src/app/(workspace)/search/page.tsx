@@ -7,5 +7,5 @@ export const metadata = getModuleMetadata("/search");
 
 export default async function Page() {
   const context = await requirePageAccess("/search");
-  return <SearchWorkspace modules={getSearchModules(context)} />;
+  return <SearchWorkspace liveTupad modules={getSearchModules(context)} />;
 }

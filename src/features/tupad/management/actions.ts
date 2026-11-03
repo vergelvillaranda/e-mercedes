@@ -1,22 +1,25 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/server";
-import { getTupadActionDatabase } from "../persistence/action-runtime";
 import { requireTupadActionOrigin } from "../persistence/action-origin";
 import { sanitizeTupadFailure } from "../persistence/errors";
 import { createManagedTupadService } from "./service";
+import { getTupadRuntimeDatabase } from "./runtime.server";
+import { loadTupadDetail } from "./live-records.server";
 
-/** Hosted connector stays deliberately unbound. An isolated fixture can bind
- * this boundary; it never falls back to DATABASE_URL or maintenance credentials. */
-export async function createManagedTupadRecord(input:unknown){
-  try{
-    await requireTupadActionOrigin();const user=await requireUser();
-    return await createManagedTupadService({db:await getTupadActionDatabase(),getVerifiedUser:async()=>user}).create(input);
-  }catch(error){return {ok:false as const,error:sanitizeTupadFailure(error)};}
+async function mutate(mode: "create" | "update" | "decide", input: unknown) {
+  try {
+    await requireTupadActionOrigin();
+    const user = await requireUser();
+    const result = await createManagedTupadService({ db: await getTupadRuntimeDatabase(), getVerifiedUser: async () => user })[mode](input);
+    if (result.ok) for (const path of ["/programs/tupad/beneficiaries", "/programs/tupad/applicants", "/dashboard", "/search", "/reports"]) revalidatePath(path);
+    return result;
+  } catch (error) { return { ok: false as const, error: sanitizeTupadFailure(error) }; }
 }
-
-export async function decideManagedTupadApplication(input:unknown){
-  try{
-    await requireTupadActionOrigin();const user=await requireUser();
-    return await createManagedTupadService({db:await getTupadActionDatabase(),getVerifiedUser:async()=>user}).decide(input);
-  }catch(error){return {ok:false as const,error:sanitizeTupadFailure(error)};}
+export async function createManagedTupadRecord(input: unknown) { return mutate("create", input); }
+export async function editManagedTupadRecord(input: unknown) { return mutate("update", input); }
+export async function decideManagedTupadApplication(input: unknown) { return mutate("decide", input); }
+export async function getManagedTupadDetail(input: unknown) {
+  try { await requireTupadActionOrigin(); return { ok: true as const, data: await loadTupadDetail(input) }; }
+  catch (error) { return { ok: false as const, error: sanitizeTupadFailure(error) }; }
 }

@@ -7,7 +7,7 @@ const headers = { "Cache-Control":"private, no-store", Vary:"Cookie, Origin", "X
 const errorResponse = (status:number) => Response.json({ error:status===400?"Search input is invalid.":status===503?"Search is unavailable. Please try again.":"Search access is unavailable." },{status,headers});
 /** Read-only POST keeps search text out of URLs/history. No raw query, provider
  * diagnostics or identity is logged/echoed. Every request re-verifies context. */
-export async function handleSearchRequest(request: Request, getContext: () => Promise<AuthorizationContext>) {
+export async function handleSearchRequest(request: Request, getContext: () => Promise<AuthorizationContext>, search=searchSyntheticRecords) {
   try {
     const url=new URL(request.url), origin=request.headers.get("origin"),host=request.headers.get("host");
     if (request.method!=="POST" || !origin || !host || request.headers.get("sec-fetch-site")==="cross-site") return errorResponse(403);
@@ -27,7 +27,7 @@ export async function handleSearchRequest(request: Request, getContext: () => Pr
     let input:unknown;
     try { const buffer=new Uint8Array(bytes);let offset=0;for(const chunk of chunks){buffer.set(chunk,offset);offset+=chunk.length;}input=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(buffer)); }
     catch { return errorResponse(400); }
-    return Response.json(await searchSyntheticRecords(context,input),{headers});
+    return Response.json(await search(context,input),{headers});
   } catch(error) {
     return errorResponse(error instanceof SearchInputError?400:error instanceof AccessError?error.reason==="unauthenticated"?401:error.reason==="unavailable"?503:403:503);
   }

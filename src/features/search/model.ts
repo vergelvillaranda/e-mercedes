@@ -25,11 +25,11 @@ export const SEARCH_INPUT = z.strictObject({
 });
 export type SearchInput = z.output<typeof SEARCH_INPUT>;
 export type SearchResult = Readonly<{ key: string; module: SearchModule["program"]; label: string; href: string; title: string; summary: string; status: string }>;
-export type SearchPage = Readonly<{ source: "synthetic"; state: "idle" | "ready"; results: readonly SearchResult[]; total: number; page: number; pageSize: number }>;
+export type SearchPage = Readonly<{ source: "synthetic" | "mixed"; state: "idle" | "ready"; results: readonly SearchResult[]; total: number; page: number; pageSize: number }>;
 
 const text = (max: number) => z.string().max(max).refine(value => !/[\u0000-\u001f\u007f]/.test(value));
 /** Fail closed on malformed transport and noncanonical navigation. */
-export const SEARCH_RESPONSE = z.strictObject({ source: z.literal("synthetic"), state: z.enum(["idle", "ready"]),
+export const SEARCH_RESPONSE = z.strictObject({ source: z.enum(["synthetic","mixed"]), state: z.enum(["idle", "ready"]),
   results: z.array(z.strictObject({ key: text(80), module: z.enum(PROGRAM_KEYS), label: text(40), href: text(80), title: text(160), summary: text(240), status: text(60) })
     .refine(row => SEARCH_MODULES.some(module => module.program === row.module && module.label === row.label && module.href === row.href))).max(50),
   total: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), page: z.number().int().min(1).max(10000), pageSize: z.union([z.literal(10),z.literal(20),z.literal(50)]),

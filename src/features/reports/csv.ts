@@ -25,11 +25,11 @@ export const SUMMARY_CSV_HEADERS=["Content","Report Name","Report Type","Program
  * to other row-level and financial exports regardless of dashboard access. */
 export function summaryCsv(report:ReportPreview){
   if(report.state==="unavailable")throw new Error("REPORT_UNAVAILABLE");
-  return encodeCsv([SUMMARY_CSV_HEADERS,...report.counts.map(row=>["SYNTHETIC DEMONSTRATION ONLY",report.reportName,report.type,report.programLabel,report.period,
+  return encodeCsv([SUMMARY_CSV_HEADERS,...report.counts.map(row=>[report.source==="verified"?"LIVE TUPAD RECORDS":"SYNTHETIC DEMONSTRATION ONLY",report.reportName,report.type,report.programLabel,report.period,
     report.periodBasis,report.status,report.generatedBy,report.generatedAt,row.status,row.count])]);
 }
 export function reportFilename(report:ReportPreview){
   if(report.state==="unavailable"||!report.program)throw new Error("REPORT_UNAVAILABLE");
-  const name=`e-peso-synthetic-${report.type}-${report.program.toLowerCase()}-${report.period==="all"?"all-periods":report.period}.csv`;
+  const name=`e-peso-${report.source==="verified"?"tupad":"synthetic"}-${report.type}-${report.program.toLowerCase()}-${report.period==="all"?"all-periods":report.period}.csv`;
   if(!/^[a-z0-9_-]+\.csv$/.test(name))throw new Error("INVALID_REPORT_FILENAME");return name;
 }

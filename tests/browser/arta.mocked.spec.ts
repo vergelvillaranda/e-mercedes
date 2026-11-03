@@ -1,3 +1,4 @@
+import { isFixtureScriptChunk } from "./support/requests";
 import { test as base, expect, type Page } from "@playwright/test";
 
 const origin = "http://127.0.0.1:4318";
@@ -93,7 +94,12 @@ test("ARTA detail preserves search, filter, sort and page size", async ({ page }
 });
 test("ARTA Create validates inline and saves only to this mounted workspace", async ({ page }) => {
   await workspace(page); const requests: string[] = [];
-  page.on("request", request => { if (request.resourceType() !== "font") requests.push(request.url()); });
+  expect(await page.evaluate(() => performance.getEntriesByType("resource").filter(entry => entry.name.includes("/__r03/chunks/")).length)).toBe(0);
+  const chunks: string[] = [];
+  page.on("request", request => {
+    if (isFixtureScriptChunk(request)) chunks.push(request.url());
+    else if (request.resourceType() !== "font") requests.push(request.url());
+  });
   await add(page).click(); const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/provisionally required/)).toBeVisible();
   await dialog.getByRole("button", { name: "Save record", exact: true }).click();
@@ -107,6 +113,7 @@ test("ARTA Create validates inline and saves only to this mounted workspace", as
   await expect(page.getByLabel("ARTA demonstration data notice")).toContainText("25 fictional records");
   await search(page).fill("Fictional New Transaction"); await expect(rows(page)).toHaveCount(1); await expect(rows(page)).toContainText("0");
   expect(requests).toEqual([]);
+  expect(chunks.length).toBeGreaterThan(0);
   expect(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }))).toEqual({ local: 0, session: 0 });
   await page.reload(); await expect(page.getByLabel("ARTA demonstration data notice")).toContainText("24 fictional records");
 });

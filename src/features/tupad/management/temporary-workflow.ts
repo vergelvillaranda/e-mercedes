@@ -1,5 +1,5 @@
 import { applicationDecisionSchema, nextApplicationDecision, participantCreateSchema, possibleManagedDuplicate, validSourceBatch, type ManagedRecord } from "./model";
-export type ManagedCapabilities={view:boolean;create:boolean;decide?:boolean;reopen?:boolean};
+export type ManagedCapabilities={view:boolean;create:boolean;update?:boolean;writable?:boolean;decide?:boolean;reopen?:boolean};
 /** Atomic pure synthetic adapter. No browser role flags are accepted by the
  * independent server service. Actor is an explicit fictional UI attribution. */
 export function registerTemporary(records:readonly ManagedRecord[],input:unknown,capabilities:ManagedCapabilities):ManagedRecord[]{

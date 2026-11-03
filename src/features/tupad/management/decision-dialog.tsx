@@ -14,7 +14,7 @@ export function TupadDecisionDialog({record,action,onClose,onCompleted,finalFocu
   return <AlertDialog open onOpenChange={open=>{if(!open&&!running.current)onClose();}}>
     <AlertDialogContent initialFocus={cancel} finalFocus={finalFocus} className="max-h-[90dvh] overflow-y-auto rounded-2xl">
       <AlertDialogTitle>{label}</AlertDialogTitle>
-      <AlertDialogDescription>{action==="approve"?"Move this application into the temporary Beneficiaries view? Its original applicant classification and history are retained. Approval does not mean work completed or payment released.":action==="not_approve"?"Keep this application under Applicants with a documented Not Approved decision. This is not disqualification or blacklisting.":"Return this application to Pending Review under Applicants. The earlier decision remains in history."} Changes exist in temporary memory only.</AlertDialogDescription>
+      <AlertDialogDescription>{action==="approve"?"Move this application into the Beneficiaries view? Its original applicant classification and history are retained. Approval does not mean work completed or payment released.":action==="not_approve"?"Keep this application under Applicants with a documented Not Approved decision. This is not disqualification or blacklisting.":"Return this application to Pending Review under Applicants. The earlier decision remains in history."} {session.persistent?"The decision and reason will be saved to Supabase.":"Changes exist in temporary memory only."}</AlertDialogDescription>
       <FormField id={id} label="Decision reason" required={required} description={required?"3–1000 characters. Record the decision, not unnecessary personal information.":"Optional, up to 1000 characters. Avoid unnecessary personal information."} error={error}>
         {control=><textarea {...control} value={reason} onChange={event=>setReason(event.target.value)} maxLength={1000} rows={3} className="w-full rounded-xl border bg-card p-3 text-sm" disabled={pending}/>}
       </FormField>
@@ -24,7 +24,7 @@ export function TupadDecisionDialog({record,action,onClose,onCompleted,finalFocu
           const input=applicationDecisionSchema.safeParse({id:record.id,expectedVersion:record.version,requestId:requestId.current,action,reason});
           if(!input.success){setError("Provide a valid reason of 3–1000 characters for non-approval or reopening.");document.getElementById(id)?.focus();return;}
           running.current=true;setPending(true);setError("");
-          try{const result=await session.decide(input.data);if(!result.ok){setError("The application changed or this decision is not permitted. Close and review it again.");return;}onCompleted(`${label}: temporary view updated. No database changes.`);onClose();}
+          try{const result=await session.decide(input.data);if(!result.ok){setError("The application changed or this decision is not permitted. Close and review it again.");return;}onCompleted(session.persistent?`${label}: decision saved to Supabase.`:`${label}: temporary view updated. No database changes.`);onClose();}
           finally{running.current=false;setPending(false);}
         }}>{pending?"Working…":`Confirm ${label}`}</Button></div>
     </AlertDialogContent>

@@ -1,3 +1,4 @@
+import { isFixtureScriptChunk } from "./support/requests";
 import { test as base, expect, type Page, type Locator } from "@playwright/test";
 
 const origin="http://127.0.0.1:4318";
@@ -32,7 +33,7 @@ async function discard(page:Page){await page.getByRole("alertdialog").getByRole(
 
 test("forms: create covers all groups and optional fields, updates table/details, has no persistence or requests",async({page})=>{
   await workspace(page);
-  const requests:string[]=[];page.on("request",r=>{ if(r.resourceType()!=="font")requests.push(r.url()); });
+  const requests:string[]=[];page.on("request",r=>{ if(r.resourceType()!=="font"&&!isFixtureScriptChunk(r))requests.push(r.url()); });
   await add(page).click();const dialog=form(page);
   await expect(dialog).toHaveAccessibleName("Create TUPAD applicant · Demonstration");
   for(const group of ["Beneficiary information","Address","Program information"])await expect(dialog.getByRole("group",{name:group,exact:true})).toBeVisible();

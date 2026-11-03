@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { memo, useId, useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SlidersHorizontal, RotateCcw } from "lucide-react";
 import {
   useTable, tableFeatures, rowSortingFeature, rowPaginationFeature,
@@ -98,7 +98,11 @@ export function RecordsTable<T extends object>({ label, records, columns, getRow
   </section>;
 }
 
-function RecordsTableView<T extends object>({ label, records, columns, getRowId, sorting, onSortingChange,
+// Typing updates the toolbar immediately; the existing rows only render again
+// when the debounced results, sort order or pagination actually change.
+const RecordsTableView = memo(RecordsTableViewComponent) as typeof RecordsTableViewComponent;
+
+function RecordsTableViewComponent<T extends object>({ label, records, columns, getRowId, sorting, onSortingChange,
   searching, emptyTitle, emptyDescription, presentation,
 }: Pick<RecordsTableProps<T>, "label" | "records" | "columns" | "getRowId"> & {
   sorting: SortingState; onSortingChange: (sorting: SortingState) => void;

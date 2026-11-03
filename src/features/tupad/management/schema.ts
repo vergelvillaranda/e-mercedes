@@ -61,7 +61,7 @@ export const tupadReviewerAuthorizations=appSchema.table("tupad_reviewer_authori
 },table=>[primaryKey({columns:[table.userId,table.capability]}),check("tupad_reviewer_capability_check",sql`${table.programKey}='TUPAD' AND ${table.capability} IN ('decide','reopen')`),foreignKey({columns:[table.userId,table.programKey],foreignColumns:[userProgramAssignments.userId,userProgramAssignments.programKey]}).onDelete("cascade")]);
 export const tupadApplicationDecisions=appSchema.table("tupad_application_decisions",{
   requestId:uuid("request_id").primaryKey(),recordId:uuid("record_id").notNull().references(()=>tupadRecords.id,{onDelete:"restrict"}),
-  fromDecision:text("from_decision").notNull(),toDecision:text("to_decision").notNull(),reason:varchar("reason",{length:1000}).notNull(),
+  fromDecision:text("from_decision").$type<"Pending Review"|"Approved"|"Not Approved">().notNull(),toDecision:text("to_decision").$type<"Pending Review"|"Approved"|"Not Approved">().notNull(),reason:varchar("reason",{length:1000}).notNull(),
   actorId:uuid("actor_id").notNull().references(()=>profiles.id,{onDelete:"restrict"}),recordVersion:integer("record_version").notNull(),
   decidedAt:timestamps().createdAt,
 },table=>[unique("tupad_decision_record_version").on(table.recordId,table.recordVersion),index("tupad_decision_history_idx").on(table.recordId,table.decidedAt),

@@ -8,5 +8,5 @@ export const metadata = getModuleMetadata("/reports");
 
 export default async function Page() {
   const context=await requirePageAccess("/reports");
-  return <ReportsWorkspace scope={getReportScope(context)} currentMonth={currentReportingMonth()}/>;
+  return <ReportsWorkspace liveTupad scope={getReportScope(context)} currentMonth={currentReportingMonth()}/>;
 }

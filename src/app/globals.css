@@ -442,7 +442,7 @@
 .settings-workspace h3 { font-size: 1rem; line-height: 1.35; font-weight: 600; }
 .settings-hero { position: relative; isolation: isolate; min-height: 148px; padding: 0 0 24px; }
 .settings-hero::before { content: ""; position: absolute; z-index: -1; inset: -24px -24px 0; pointer-events: none; background: radial-gradient(ellipse at 92% 80%, #ecd5da94, transparent 50%), radial-gradient(ellipse at 20% 0%, #dcedefb3, transparent 65%); }
-.settings-hero::after { content: ""; position: absolute; z-index: -1; right: 15%; top: -20px; bottom: 0; width: 42%; pointer-events: none; background: linear-gradient(100deg, #e4f1f5aa, #f1d4dfaa), url("/church1.png") center top / 100% auto no-repeat; opacity: 0.85; mask-image: linear-gradient(to right, transparent, black 22%, black 80%, transparent), linear-gradient(to bottom, black 68%, transparent); mask-composite: intersect; }
+.settings-hero::after { content: ""; position: absolute; z-index: -1; right: 15%; top: -20px; bottom: 0; width: 42%; pointer-events: none; background: linear-gradient(100deg, #e4f1f5aa, #f1d4dfaa), url("/church1.webp") center top / 100% auto no-repeat; opacity: 0.85; mask-image: linear-gradient(to right, transparent, black 22%, black 80%, transparent), linear-gradient(to bottom, black 68%, transparent); mask-composite: intersect; }
 .settings-hero nav { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #35516a; margin-bottom: 18px; }
 .settings-hero nav svg { width: 14px; height: 14px; }
 .settings-hero nav a:hover { text-decoration: underline; }

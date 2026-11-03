@@ -185,3 +185,15 @@ for (const width of [375, 768]) test(`TUPAD: responsive table and keyboard contr
   const next = page.getByRole("button", { name: "Next", exact: true }); await next.focus(); await page.keyboard.press("Enter");
   await expect(page.getByText("Page 2 of 3", { exact: true })).toBeVisible();
 });
+
+test("TUPAD directory keeps typing focus across server results and sends bounded page/filter/sort changes",async({page})=>{
+  await login(page);await page.goto(origin+"/__r03/records-components?live-directory");
+  const query=page.getByTestId("directory-query"),input=page.getByRole("searchbox",{name:"Search TUPAD records"});
+  await input.fill("First");await expect(query).toContainText('"search":"First"');await expect(input).toBeFocused();
+  await input.press("End");await input.pressSequentially(" Second");await expect(query).toContainText('"search":"First Second"');await expect(input).toBeFocused();
+  await page.getByRole("button",{name:"Clear Filters"}).click();await expect(query).toContainText('"search":""');
+  await page.getByRole("button",{name:"Next",exact:true}).click();await expect(query).toContainText('"page":2');await expect(page.getByText("Fictional Participant 21",{exact:true})).toBeVisible();
+  await page.getByLabel("Rows per page",{exact:true}).selectOption("50");await expect(query).toContainText('"pageSize":50');await expect(query).toContainText('"page":1');
+  await page.getByLabel("Year",{exact:true}).selectOption("2026");await expect(query).toContainText('"year":2026');
+  await page.getByRole("button",{name:"Workdays",exact:true}).click();await expect(query).toContainText('"sort":"days"');
+});

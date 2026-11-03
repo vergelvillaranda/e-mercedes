@@ -15,12 +15,12 @@ export function getSearchModules(context: AuthorizationContext) {
  * Providers count only their own authorized records; offsets compose bounded pages.
  */
 export async function searchSyntheticRecords(context: AuthorizationContext, input: unknown,
-  providers: readonly SearchProvider[] = SYNTHETIC_SEARCH_PROVIDERS): Promise<SearchPage> {
+  providers: readonly SearchProvider[] = SYNTHETIC_SEARCH_PROVIDERS, source:SearchPage["source"]="synthetic"): Promise<SearchPage> {
   const allowed = getSearchModules(context), parsed = SEARCH_INPUT.safeParse(input);
   if (!parsed.success) throw new SearchInputError();
   const { query, module, page, pageSize } = parsed.data;
   if (module !== "all" && !allowed.some(value => value.program === module)) throw new AccessError("forbidden");
-  if (!query) return { source:"synthetic",state:"idle",results:[],total:0,page:1,pageSize };
+  if (!query) return { source,state:"idle",results:[],total:0,page:1,pageSize };
   let skip = (page - 1) * pageSize, remaining = pageSize, total = 0;
   const results: SearchPage["results"][number][] = [];
   for (const definition of allowed.filter(value => module === "all" || value.program === module)) {
@@ -33,7 +33,7 @@ export async function searchSyntheticRecords(context: AuthorizationContext, inpu
     for (const hit of found.hits) results.push({ key:hit.key,title:hit.title,summary:hit.summary,status:hit.status,
       module:definition.program,label:definition.label,href:definition.href });
   }
-  const response = { source:"synthetic" as const,state:"ready" as const,results,total,page,pageSize };
+  const response = { source,state:"ready" as const,results,total,page,pageSize };
   if (!SEARCH_RESPONSE.safeParse(response).success) throw new Error("INVALID_SEARCH_PROVIDER_RESULT");
   return response;
 }
