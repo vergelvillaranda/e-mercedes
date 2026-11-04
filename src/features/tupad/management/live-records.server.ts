@@ -25,7 +25,7 @@ export async function withTupadRead<T>(run: (tx: TupadTransaction) => Promise<T>
   else {
     if (!reader) {
       const config = readDatabaseEnvironment({ DATABASE_URL: process.env.TUPAD_READ_DATABASE_URL, DATABASE_SSL_CA: process.env.DATABASE_SSL_CA, NODE_ENV: process.env.NODE_ENV });
-      const client = postgres(config.connectionUrl, { ssl: config.ssl, prepare: false, max: 2, connect_timeout: 10, idle_timeout: 20, onnotice() {} });
+      const client = postgres(config.connectionUrl, { ssl: config.ssl, prepare: false, fetch_types: false, max: 2, connect_timeout: 10, idle_timeout: 20, onnotice() {} });
       reader = drizzle(client, { schema: foundation, logger: false });
     }
     database = reader;

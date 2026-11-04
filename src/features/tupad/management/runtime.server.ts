@@ -15,7 +15,7 @@ export async function getTupadRuntimeDatabase() {
     const config = readTupadRuntimeConfiguration(process.env);
     // Supavisor transaction pooling must not interleave readiness queries and BEGIN.
     const options: postgres.Options<Record<string, postgres.PostgresType>> & { max_pipeline: number } = {
-      ssl: config.ssl, prepare: false, max: 2, max_pipeline: 1, connect_timeout: 10, idle_timeout: 20, onnotice() {},
+      ssl: config.ssl, prepare: false, fetch_types: false, max: 2, max_pipeline: 1, connect_timeout: 10, idle_timeout: 20, onnotice() {},
     };
     const client = postgres(config.connectionUrl, options);
     connection = { client, db: drizzle(client, { schema: foundation, logger: false }) };

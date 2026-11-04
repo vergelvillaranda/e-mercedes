@@ -16,6 +16,7 @@ export function createDatabaseConnection(
     max: 1,
     max_pipeline: 1,
     prepare: false,
+    fetch_types: false,
     idle_timeout: 20,
     connect_timeout: 10,
     max_lifetime: 60 * 30,
