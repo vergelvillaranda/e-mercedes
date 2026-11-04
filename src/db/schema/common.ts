@@ -1,6 +1,8 @@
 import { pgSchema, timestamp } from "drizzle-orm/pg-core";
 
-export const appSchema = pgSchema("app");
+import { applicationNamespace } from "../namespace";
+
+export const appSchema = pgSchema(applicationNamespace);
 export const accountStatus = appSchema.enum("account_status", [
   "ACTIVE",
   "DISABLED",

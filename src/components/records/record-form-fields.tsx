@@ -13,7 +13,7 @@ import { fieldStep, validFormFlow } from "@/lib/records/form-flow";
 import type { RecordFormProps, RecordFormValues } from "./record-form-dialog";
 
 export default function RecordForm({ schema, fields, defaultValues, onSave, sensitiveAction, mode,
-  onPending, onSaved, onCancel, onDirty, confirmDiscard, submitLabel, feedback, presentation,
+  onPending, onSaved, onCancel, onDirty, confirmDiscard, submitLabel, feedback, feedbackHandled, presentation,
   steps, renderReview, stepNotice, notice,
 }: RecordFormProps & { onPending: (pending: boolean) => void; onSaved: () => void; onCancel: () => void; onDirty: (dirty: boolean) => void }) {
   const wizard=presentation==="wizard";
@@ -98,8 +98,8 @@ export default function RecordForm({ schema, fields, defaultValues, onSave, sens
       if (running.current) return;
       running.current = true;
       onPending(true); setFailed(null);
-      try { const result = await onSave(submitted); if (result.ok) { if (feedback) notifyActionSuccess(feedback, mode, id); onSaved(); } else { setFailed(result.reason === "conflict" ? "This submission was already saved or changed. Close and reopen the form before trying again." : result.reason === "forbidden" ? "This operation is not permitted." : "The record could not be saved. Please try again."); notifyActionFailure(result.reason, id); } }
-      catch { setFailed("The record could not be saved. Please try again."); notifyActionFailure("unavailable", id); }
+      try { const result = await onSave(submitted); if (result.ok) { if (feedback) notifyActionSuccess(feedback, mode, id); onSaved(); } else { setFailed(result.reason === "conflict" ? "This submission was already saved or changed. Close and reopen the form before trying again." : result.reason === "forbidden" ? "This operation is not permitted." : "The record could not be saved. Please try again."); if(!feedbackHandled) notifyActionFailure(result.reason, id); } }
+      catch { setFailed("The record could not be saved. Please try again."); if(!feedbackHandled) notifyActionFailure("unavailable", id); }
       finally { running.current = false; onPending(false); }
     },invalid=>{
       notifyActionFailure("validation",id);

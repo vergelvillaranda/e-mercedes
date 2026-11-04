@@ -1,4 +1,5 @@
 import "server-only";
+import { canManageTupadTrash, tupadLifecycleEnabled } from "./lifecycle";
 import { eq } from "drizzle-orm";
 import type { AuthorizationContext } from "@/lib/auth/types";
 import { canPerformProgramOperation } from "@/lib/auth/policy";
@@ -25,5 +26,5 @@ export async function managedTupadCapabilities(context:AuthorizationContext){
       decide=rows.some(row=>row.capability==="decide");reopen=rows.some(row=>row.capability==="reopen");
     }catch{ /* Missing configuration/designation fails closed. */ }
   }
-  return {view:canPerformProgramOperation(context,"TUPAD","tupad.view"),writable,update:writable&&canPerformProgramOperation(context,"TUPAD","tupad.update"),create:writable&&canCreateManagedTupad(context,individual),decide:writable&&canReviewManagedTupad(context,decide),reopen:writable&&canReviewManagedTupad(context,reopen)};
+  return {archive:writable&&tupadLifecycleEnabled()&&canManageTupadTrash(context,"archive"),restore:writable&&tupadLifecycleEnabled()&&canManageTupadTrash(context,"restore"),view:canPerformProgramOperation(context,"TUPAD","tupad.view"),writable,update:writable&&canPerformProgramOperation(context,"TUPAD","tupad.update"),create:writable&&canCreateManagedTupad(context,individual),decide:writable&&canReviewManagedTupad(context,decide),reopen:writable&&canReviewManagedTupad(context,reopen)};
 }

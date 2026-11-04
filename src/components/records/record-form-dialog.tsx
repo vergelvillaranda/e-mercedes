@@ -22,7 +22,7 @@ export type RecordFormProps = {
   onSave: (values: RecordFormValues) => Promise<{ ok: boolean; reason?: string }>;
   sensitiveAction?: ReactNode;
   notice?: ReactNode; successMessage?: string | false; confirmDiscard?: boolean;
-  feedback?: FeedbackContext;
+  feedback?: FeedbackContext; feedbackHandled?: boolean;
   submitLabel?: string;
   open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean;
   finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"];

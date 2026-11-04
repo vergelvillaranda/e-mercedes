@@ -1,4 +1,6 @@
 import "server-only";
+import { applicationTable } from "@/db/namespace-sql";
+import { activeTupadRecord } from "./active-record.server";
 import { sql } from "drizzle-orm";
 import { assertPermission, assertProgramAccess } from "@/lib/auth/policy";
 import type { AuthorizationContext } from "@/lib/auth/types";
@@ -17,13 +19,13 @@ const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.progr
   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0||limit>50)throw new Error("INVALID_SEARCH_WINDOW");
   const pattern=`%${query.replace(/[\\%_]/g,"\\$&")}%`;
   return withTupadRead(async tx=>{
-    const where=sql`concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) ILIKE ${pattern}
+    const where=sql`${activeTupadRecord()} AND (concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) ILIKE ${pattern}
       OR p.barangay ILIKE ${pattern} OR p.municipality ILIKE ${pattern} OR b.label ILIKE ${pattern}
-      OR COALESCE(r.application_decision,r.workflow_status::text,'No recorded status') ILIKE ${pattern}`;
-    const [count]=await tx.execute<{total:number}>(sql`SELECT count(*)::int AS total FROM app.tupad_records r JOIN app.tupad_people p ON p.id=r.person_id JOIN app.tupad_batches b ON b.id=r.batch_id AND b.year=r.year WHERE ${where}`);
+      OR COALESCE(r.application_decision,r.workflow_status::text,'No recorded status') ILIKE ${pattern})`;
+    const [count]=await tx.execute<{total:number}>(sql`SELECT count(*)::int AS total FROM ${applicationTable("tupad_records")} r JOIN ${applicationTable("tupad_people")} p ON p.id=r.person_id JOIN ${applicationTable("tupad_batches")} b ON b.id=r.batch_id AND b.year=r.year WHERE ${where}`);
     const hits=await tx.execute<{key:string;title:string;summary:string;status:string}>(sql`SELECT r.id::text AS key,concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) AS title,
       left(concat_ws(' · ',p.barangay,p.municipality,b.label),240) AS summary,COALESCE(r.application_decision,r.workflow_status::text,'No recorded status') AS status
-      FROM app.tupad_records r JOIN app.tupad_people p ON p.id=r.person_id JOIN app.tupad_batches b ON b.id=r.batch_id AND b.year=r.year
+      FROM ${applicationTable("tupad_records")} r JOIN ${applicationTable("tupad_people")} p ON p.id=r.person_id JOIN ${applicationTable("tupad_batches")} b ON b.id=r.batch_id AND b.year=r.year
       WHERE ${where} ORDER BY p.last_name,p.first_name,r.id LIMIT ${limit} OFFSET ${offset}`);
     return {total:count.total,hits:Array.from(hits)};
   });

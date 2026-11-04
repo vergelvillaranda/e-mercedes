@@ -19,10 +19,10 @@ import { AppSidebar } from "./app-sidebar";
 import { PageContainer } from "./page-container";
 import { Topbar } from "./topbar";
 import type { ShellUser } from "@/lib/auth/types";
-import type { DemoNotification } from "@/features/notifications/model";
+import type { ActivityNotification } from "@/features/notifications/model";
 
-export function AppShell({ children, user, allowedHrefs, tupadOnly = false, notifications = [], notificationReference = "2026-10-17T00:00:00Z" }: {
-  tupadOnly?: boolean; children: ReactNode; user: ShellUser; allowedHrefs: string[]; notifications?: readonly DemoNotification[]; notificationReference?: string;
+export function AppShell({ children, user, allowedHrefs, tupadOnly = false, notifications = [], notificationsLive = false, notificationReference = "2026-10-17T00:00:00Z" }: {
+  tupadOnly?: boolean; children: ReactNode; user: ShellUser; allowedHrefs: string[]; notifications?: readonly ActivityNotification[]; notificationsLive?: boolean; notificationReference?: string;
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -127,7 +127,7 @@ export function AppShell({ children, user, allowedHrefs, tupadOnly = false, noti
           </Button>
         </aside>
         <div ref={workspaceRef} className="workspace-main min-w-0 lg:pl-60">
-          <Topbar tupadOnly={tupadOnly} pathname={pathname} mobileTrigger={mobileTrigger} user={user} allowedHrefs={allowedHrefs} notifications={notifications} notificationReference={notificationReference} />
+          <Topbar tupadOnly={tupadOnly} pathname={pathname} mobileTrigger={mobileTrigger} user={user} allowedHrefs={allowedHrefs} notifications={notifications} notificationsLive={notificationsLive} notificationReference={notificationReference} />
           <main
             ref={mainRef}
             id="workspace-content"

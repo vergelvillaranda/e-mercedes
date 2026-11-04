@@ -1,4 +1,6 @@
 import "server-only";
+import { applicationTable } from "@/db/namespace-sql";
+import { assertActiveTupadRecord } from "./active-record.server";
 import { and, eq, or, sql } from "drizzle-orm";
 import type { Database } from "@/db/connection";
 import { auditLogs, permissions, profiles, rolePermissions, roles, userProgramAssignments } from "@/db/schema";
@@ -71,6 +73,7 @@ export function createManagedTupadService({db,getVerifiedUser}:{db:Database;getV
           if(!canReviewManagedTupad(context,Boolean(designation)))throw new TupadPersistenceError("denied");
           const [replayed]=await tx.select({id:tupadApplicationDecisions.requestId}).from(tupadApplicationDecisions).where(eq(tupadApplicationDecisions.requestId,requestId)).limit(1);
           if(replayed)throw new TupadPersistenceError("duplicate");
+          await assertActiveTupadRecord(tx,id);
           const [existing]=await tx.select({decision:tupadRecords.applicationDecision,kind:tupadRecords.participationKind,category:tupadRecords.category,version:tupadRecords.version}).from(tupadRecords).where(eq(tupadRecords.id,id)).limit(1);
           // Never reinterpret historical DIDNT WORK / payroll / registry rows,
           // or earlier manual beneficiary classifications, without evidence.
@@ -78,7 +81,7 @@ export function createManagedTupadService({db,getVerifiedUser}:{db:Database;getV
           if(!existing||existing.kind!=="MANUAL_ENTRY"||existing.category!=="Applicants"||existing.version!==expectedVersion||!next)throw new TupadPersistenceError("conflict");
           const [record]=await tx.update(tupadRecords).set({applicationDecision:next,updatedBy:user.id}).where(and(eq(tupadRecords.id,id),eq(tupadRecords.version,expectedVersion),eq(tupadRecords.applicationDecision,existing.decision!))).returning({id:tupadRecords.id,version:tupadRecords.version});
           if(!record)throw new TupadPersistenceError("conflict");
-          await tx.execute(sql`INSERT INTO app.tupad_application_decisions (request_id,record_id,from_decision,to_decision,reason,actor_id,record_version) VALUES (${requestId},${id},${existing.decision},${next},${reason},${user.id},${record.version})`);
+          await tx.execute(sql`INSERT INTO ${applicationTable("tupad_application_decisions")} (request_id,record_id,from_decision,to_decision,reason,actor_id,record_version) VALUES (${requestId},${id},${existing.decision},${next},${reason},${user.id},${record.version})`);
           // Reason belongs in authorized decision history, not general logs.
           await tx.insert(auditLogs).values({actorKind:"USER",actorUserId:user.id,action:"UPDATE",entityType:"tupad_records",entityId:id,metadata:{source:"tupad_application_decision",action,from:existing.decision,to:next,version:record.version,requestId}});
           return record;
@@ -94,6 +97,7 @@ export function createManagedTupadService({db,getVerifiedUser}:{db:Database;getV
           const {id,expectedVersion,values}=data.data;
           const [existing]=await tx.select({personId:tupadRecords.personId,version:tupadRecords.version}).from(tupadRecords).where(eq(tupadRecords.id,id)).for("update");
           if(!existing)throw new TupadPersistenceError("not_found");
+          await assertActiveTupadRecord(tx,id);
           if(existing.version!==expectedVersion)throw new TupadPersistenceError("conflict");
           const optional=(key:string)=>values[key]||null;
           const personal={firstName:optional("firstName"),middleName:optional("middleName"),lastName:optional("lastName"),extensionName:optional("extensionName"),sex:optional("sex"),birthdate:optional("birthdate"),contact:optional("contact"),street:optional("street"),barangay:optional("barangay"),municipality:optional("municipality"),province:optional("province")};
@@ -122,6 +126,7 @@ export function createManagedTupadService({db,getVerifiedUser}:{db:Database;getV
         const user=await getVerifiedUser();
         return {ok:true,data:await db.transaction(async tx=>{
           const context=await managedContext(tx,user.id);assertProgramAccess(context,"TUPAD","tupad.update");
+          await assertActiveTupadRecord(tx,parsed.data.id);
           const [record]=await tx.update(tupadRecords).set({workflowStatus:parsed.data.workflowStatus,updatedBy:user.id}).where(and(eq(tupadRecords.id,parsed.data.id),eq(tupadRecords.version,parsed.data.expectedVersion),eq(tupadRecords.participationKind,"MANUAL_ENTRY"))).returning({id:tupadRecords.id,version:tupadRecords.version});
           if(!record)throw new TupadPersistenceError("conflict");
           await tx.insert(auditLogs).values({actorKind:"USER",actorUserId:user.id,action:"UPDATE",entityType:"tupad_records",entityId:record.id,metadata:{source:"tupad_management",version:record.version}});return record;

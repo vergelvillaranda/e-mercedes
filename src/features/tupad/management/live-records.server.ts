@@ -1,4 +1,6 @@
 import "server-only";
+import { applicationTable } from "@/db/namespace-sql";
+import { activeTupadRecord } from "./active-record.server";
 import { cache } from "react";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -42,11 +44,11 @@ export async function loadTupadDirectory(input: unknown) {
   const query = tupadListQuery.parse(input);
   return withTupadRead(async tx => {
     const page = await createTupadReadRepository(tx).list(query);
-    const batches = await tx.execute<{ id: string; year: number; label: string }>(sql`SELECT id,year,label FROM app.tupad_batches ORDER BY year DESC,label,id`);
+    const batches = await tx.execute<{ id: string; year: number; label: string }>(sql`SELECT id,year,label FROM ${applicationTable("tupad_batches")} ORDER BY year DESC,label,id`);
     const [summary] = await tx.execute<{ records: number; batches: number; years: number; review: number }>(sql`
       SELECT count(*)::int AS records,count(DISTINCT batch_id)::int AS batches,count(DISTINCT year)::int AS years,
-        count(*) FILTER (WHERE validation_disposition='warning')::int AS review FROM app.tupad_records
-      WHERE CASE WHEN ${query.directory}='Beneficiaries' THEN category='Beneficiaries' OR application_decision='Approved'
+        count(*) FILTER (WHERE validation_disposition='warning')::int AS review FROM ${applicationTable("tupad_records")}
+      WHERE ${activeTupadRecord(sql`id`)} AND CASE WHEN ${query.directory}='Beneficiaries' THEN category='Beneficiaries' OR application_decision='Approved'
         ELSE category='Applicants' AND application_decision IS DISTINCT FROM 'Approved' END`);
     return { records: page.rows.map(managedRecordFromHostedRow), total: page.total, query, batches: Array.from(batches), summary };
   });
@@ -68,6 +70,23 @@ export const loadTupadCounts = cache(async () => withTupadRead(async tx => {
   const rows = await tx.execute<{ category: string; decision: string | null; workflow: string | null; year: number; count: number }>(sql`
     SELECT CASE WHEN application_decision='Approved' THEN 'Beneficiaries' ELSE category END AS category,
       application_decision AS decision,workflow_status AS workflow,year,count(*)::int AS count
-    FROM app.tupad_records GROUP BY 1,2,3,4 ORDER BY 1,4,2,3`);
+    FROM ${applicationTable("tupad_records")} r WHERE ${activeTupadRecord()} GROUP BY 1,2,3,4 ORDER BY 1,4,2,3`);
   return Array.from(rows);
 }));
+
+export async function loadDeletedTupadApplicants(page = 1): Promise<import("./lifecycle").ApplicantTrashPage | undefined> {
+  const { tupadLifecycleEnabled, canManageTupadTrash } = await import("./lifecycle");
+  if (!tupadLifecycleEnabled()) return;
+  const context = await requireActiveProfile();
+  if (!canManageTupadTrash(context, "archive") && !canManageTupadTrash(context, "restore")) return;
+  if (!Number.isSafeInteger(page) || page < 1 || page > 10000) page = 1;
+  return withTupadRead(async tx => {
+    const [total] = await tx.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM ${applicationTable("tupad_applicant_trash")} WHERE restored_at IS NULL`);
+    const rows = await tx.execute<{ id: string; name: string; version: number; deletedAt: string; expiresAt: string; deletedBy: string }>(sql`
+      SELECT r.id,concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) AS name,r.version,
+       t.deleted_at::text AS "deletedAt",t.expires_at::text AS "expiresAt",actor.full_name AS "deletedBy"
+      FROM ${applicationTable("tupad_applicant_trash")} t JOIN ${applicationTable("tupad_records")} r ON r.id=t.record_id JOIN ${applicationTable("tupad_people")} p ON p.id=r.person_id
+      JOIN ${applicationTable("profiles")} actor ON actor.id=t.deleted_by WHERE t.restored_at IS NULL ORDER BY t.deleted_at DESC,r.id LIMIT 20 OFFSET ${(page - 1) * 20}`);
+    return { rows: Array.from(rows).map(row=>({...row,deletedAt:new Date(row.deletedAt).toISOString(),expiresAt:new Date(row.expiresAt).toISOString()})), total: total.total, page, pageSize: 20, reference: new Date().toISOString() };
+  });
+}

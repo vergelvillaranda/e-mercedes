@@ -1,4 +1,6 @@
 "use client";
+import { RecentlyDeletedApplicants, DeleteApplicantButton } from "./trash-panel";
+import type { ApplicantTrashPage } from "./lifecycle";
 import Link from "next/link";
 import { NavigationPending } from "@/components/layout/navigation-pending";
 import { useMemo, useRef, useState } from "react";
@@ -35,10 +37,11 @@ function ManagedDetail({record,action=false,onDecision}:{record:ManagedRecord;ac
     onOpenChange={open=>{if(open&&session.detail){setLoading(true);setError("");session.detail(record.id,managedDirectory(record)).then(setLoaded).catch(()=>setError("Details could not be loaded. Close and retry.")).finally(()=>setLoading(false));}}}
     sections={session.persistent&&!loaded?[]:managedDetailSections(display)} footerActions={close=><>
       {loading&&<p role="status">Loading details…</p>}{error&&<p role="alert">{error}</p>}{loaded?.historyAvailable===false&&session.persistent&&<p className="text-xs text-muted-foreground">Decision history requires the restricted application connection.</p>}
+      {session.persistent&&loaded&&loaded.participationKind==="MANUAL_ENTRY"&&loaded.category==="Applicants"&&loaded.applicationDecision!=="Approved"&&<DeleteApplicantButton id={loaded.id} version={loaded.version} onDeleted={close}/>}
       {session.persistent&&loaded&&session.capabilities.update&&<TupadEditForm record={loaded} onSaved={()=>{setLoaded(null);close();}}/>}{(["approve","not_approve","reopen"] as const).filter(action=>record.participationKind==="MANUAL_ENTRY"&&record.category==="Applicants"&&nextApplicationDecision(record.applicationDecision,action)&&(action==="reopen"?session.capabilities.reopen:session.capabilities.decide)).map(action=><Button key={action} variant={action==="approve"?"default":"outline"} onClick={()=>{close();onDecision(record,action);}}>{DECISION_LABELS[action]}</Button>)}</>}/>;
 }
 function DecisionBadge({record}:{record:ManagedRecord}){return <StatusBadge status={record.applicationDecision??"No recorded decision"} variant={record.applicationDecision==="Approved"?"success":record.applicationDecision==="Not Approved"?"neutral":"warning"}/>;}
-export function TupadManagementWorkspace({category,initialRecords=[],directoryPage}:{category:TupadCategory;initialRecords?:readonly ManagedRecord[];directoryPage?:TupadDirectoryPage}){
+export function TupadManagementWorkspace({category,initialRecords=[],directoryPage,trashPage}:{category:TupadCategory;initialRecords?:readonly ManagedRecord[];directoryPage?:TupadDirectoryPage;trashPage?:ApplicantTrashPage}){
   const session=useTupadManagement(),[feedback,setFeedback]=useState("");
   const [decision,setDecision]=useState<{record:ManagedRecord;action:DecisionInput["action"]}|null>(null);
   const chooseDecision=(record:ManagedRecord,action:DecisionInput["action"])=>setDecision({record,action});
@@ -79,6 +82,7 @@ export function TupadManagementWorkspace({category,initialRecords=[],directoryPa
         {label:"Batch",allLabel:"All batches",options:TUPAD_SOURCE_BATCHES.map(batch=>({value:batch.id,label:batch.label})),value:row=>row.batchId},
         {label:"Workflow status",allLabel:"All workflow statuses",options:["Pending","Approved","Released","Completed"].map(status=>({value:status,label:status})),value:row=>row.workflowStatus??""}]}
       emptyTitle={`No ${category.toLowerCase()} records`} emptyDescription={beneficiary?"Approved participants will appear here. Historical classifications remain unchanged.":session.capabilities.create?"Use Add Participant to register an applicant for Pending Review.":"No applicant records are available."}/>}
+    {!beneficiary&&trashPage&&<RecentlyDeletedApplicants data={trashPage}/>}
     {decision&&<TupadDecisionDialog key={`${decision.record.id}:${decision.action}`} record={decision.record} action={decision.action} onClose={()=>setDecision(null)} onCompleted={setFeedback} finalFocus={()=>root.current?.querySelector<HTMLElement>("h1")??null}/>}
   </div>;
 }

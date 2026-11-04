@@ -1,3 +1,4 @@
+import { TupadLifecycleFixture } from "./tupad-lifecycle";
 import { TupadDirectoryFixture } from "./tupad-directory";
 import { useState } from "react";
 import { z } from "zod";
@@ -16,6 +17,7 @@ const searchValues = (row: typeof data[number]) => [row.label];
 
 // Test-only UI. No real mutation handler or application route imports this file.
 export function RecordComponentsFixture(props:{records:readonly TupadDemoRecord[]}) {
+  if(new URLSearchParams(location.search).has("lifecycle"))return <TupadLifecycleFixture/>;
   return new URLSearchParams(location.search).has("live-directory")?<TupadDirectoryFixture/>:<RecordComponentsContent {...props}/>;
 }
 function RecordComponentsContent({ records }: { records: readonly TupadDemoRecord[] }) {

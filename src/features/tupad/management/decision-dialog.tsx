@@ -25,6 +25,7 @@ export function TupadDecisionDialog({record,action,onClose,onCompleted,finalFocu
           if(!input.success){setError("Provide a valid reason of 3–1000 characters for non-approval or reopening.");document.getElementById(id)?.focus();return;}
           running.current=true;setPending(true);setError("");
           try{const result=await session.decide(input.data);if(!result.ok){setError("The application changed or this decision is not permitted. Close and review it again.");return;}onCompleted(session.persistent?`${label}: decision saved to Supabase.`:`${label}: temporary view updated. No database changes.`);onClose();}
+          catch{setError("The operation could not be saved. Please try again.");}
           finally{running.current=false;setPending(false);}
         }}>{pending?"Working…":`Confirm ${label}`}</Button></div>
     </AlertDialogContent>

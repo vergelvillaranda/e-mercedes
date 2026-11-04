@@ -13,7 +13,11 @@ export async function getTupadRuntimeDatabase() {
   if (!process.env.TUPAD_DATABASE_URL) throw new TupadPersistenceError("unavailable");
   if (!connection) {
     const config = readTupadRuntimeConfiguration(process.env);
-    const client = postgres(config.connectionUrl, { ssl: config.ssl, prepare: false, max: 2, connect_timeout: 10, idle_timeout: 20, onnotice() {} });
+    // Supavisor transaction pooling must not interleave readiness queries and BEGIN.
+    const options: postgres.Options<Record<string, postgres.PostgresType>> & { max_pipeline: number } = {
+      ssl: config.ssl, prepare: false, max: 2, max_pipeline: 1, connect_timeout: 10, idle_timeout: 20, onnotice() {},
+    };
+    const client = postgres(config.connectionUrl, options);
     connection = { client, db: drizzle(client, { schema: foundation, logger: false }) };
   }
   await verifyTupadRuntimeRole(connection.client);

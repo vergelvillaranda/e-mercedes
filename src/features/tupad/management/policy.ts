@@ -17,3 +17,5 @@ export function canReviewManagedTupad(context:AuthorizationContext,individualAut
   if(context.role.key==="SUPER_ADMIN")return true;
   return (context.role.key==="ADMIN"||context.role.key==="STAFF")&&context.programs.includes("TUPAD")&&individualAuthorization;
 }
+
+export { canManageTupadTrash } from "./lifecycle";

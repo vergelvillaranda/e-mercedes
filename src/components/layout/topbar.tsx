@@ -11,7 +11,7 @@ import { AppBreadcrumbs } from "./app-breadcrumbs";
 import { UserMenu } from "./user-menu";
 import type { ShellUser } from "@/lib/auth/types";
 import { NotificationCenter } from "@/features/notifications/notification-center";
-import type { DemoNotification } from "@/features/notifications/model";
+import type { ActivityNotification } from "@/features/notifications/model";
 
 export function Topbar({
   pathname,
@@ -19,7 +19,7 @@ export function Topbar({
   user,
   allowedHrefs,
   tupadOnly = false,
-  notifications = [],
+  notifications = [], notificationsLive = false,
   notificationReference = "2026-10-17T00:00:00Z",
 }: {
   pathname: string;
@@ -27,7 +27,7 @@ export function Topbar({
   user: ShellUser;
   allowedHrefs: string[];
   tupadOnly?: boolean;
-  notifications?: readonly DemoNotification[];
+  notifications?: readonly ActivityNotification[]; notificationsLive?: boolean;
   notificationReference?: string;
 }) {
   const searchLink = useRef<HTMLAnchorElement>(null);
@@ -77,7 +77,7 @@ export function Topbar({
               Ctrl / ⌘ K
             </kbd>
         </Link>}
-        {!tupadOnly&&<NotificationCenter entries={notifications} reference={notificationReference} allowedHrefs={allowedHrefs} />}
+        {(!tupadOnly||notificationsLive||notifications.some(item=>item.source==="database"))&&<NotificationCenter live={notificationsLive} entries={notifications} reference={notificationReference} allowedHrefs={allowedHrefs} />}
         <UserMenu profileAvailable={!tupadOnly} user={user} settingsAvailable={allowedHrefs.includes("/administration/settings")} />
       </div>
     </header>

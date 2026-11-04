@@ -22,6 +22,7 @@ export async function buildBrowserFixture() {
           resource.request=path.join(root,"tests/browser/support/browser-action.ts");
         }),
         new webpack.NormalModuleReplacementPlugin(/^\.\/actions$/, (resource:{context:string;request:string})=>{
+        if(resource.context===path.join(root,"src/features/notifications"))resource.request=path.join(root,"tests/browser/support/notification-actions.ts");
         if(resource.context===path.join(root,"src/app/login"))resource.request=path.join(root,"tests/browser/support/browser-action.ts");
       })],performance:{hints:false},optimization:{minimize:false},
     });
