@@ -1,11 +1,6 @@
-import { requirePageAccess } from "@/lib/auth/server";
-import { getSpesDemoCapabilities } from "@/features/spes/demo-capabilities";
-import { SPES_DEMO_RECORDS } from "@/features/spes/demo-data.server";
-import { SpesManagementWorkspace } from "@/features/spes/spes-management-workspace";
-
-export const metadata = { title: "SPES Applicants" };
-
-export default async function Page() {
-  const context = await requirePageAccess("/programs/spes/applicants");
-  return <SpesManagementWorkspace directory="Applicants" records={SPES_DEMO_RECORDS} capabilities={getSpesDemoCapabilities(context)} />;
+import { loadSpesDirectory } from "@/features/spes/persistence/live.server";
+import { LiveSpesWorkspace } from "@/features/spes/live-workspace";
+export const metadata={title:"SPES Applicants"};
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
+  return <LiveSpesWorkspace page={await loadSpesDirectory("Applicants",await searchParams)}/>;
 }

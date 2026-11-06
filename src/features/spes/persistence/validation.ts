@@ -15,6 +15,7 @@ export const updateApplicationSchema = z.object({
   id: z.uuid(), expectedVersion: z.number().int().min(1).max(2147483646), values: applicationValuesSchema,
 }).strict();
 export const listSchema = z.object({
+  directory: z.enum(["Applicants", "Beneficiaries"]).optional(),
   page: z.number().int().min(1).max(10000).default(1),
   pageSize: z.union([z.literal(10), z.literal(20), z.literal(50)]).default(10),
   search: z.string().trim().max(240).default(""),

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Database } from "@/db/connection";
 import { spesApplications as records } from "./schema";
@@ -29,7 +29,8 @@ export function createSpesRepository(tx: SpesTransaction) {
     },
     async list(input: z.infer<typeof listSchema>) {
       const pattern = `%${input.search.replace(/[\\%_]/g, "\\$&")}%`;
-      const where = and(input.applicationStatus ? eq(records.applicationStatus, input.applicationStatus) : undefined,
+      const where = and(input.directory ? inArray(records.applicationStatus,input.directory === "Applicants" ? ["Applied","Endorsed"] : ["Deployed","Completed"]) : undefined,
+        input.applicationStatus ? eq(records.applicationStatus, input.applicationStatus) : undefined,
         input.search ? or(ilike(records.studentName, pattern), ilike(records.school, pattern), ilike(records.assignedEmployer, pattern),
           ilike(sql`${records.allowance}::text`, pattern), ilike(sql`${records.applicationStatus}::text`, pattern)) : undefined);
       const sorts = { createdAt: records.createdAt, studentName: records.studentName, school: records.school,

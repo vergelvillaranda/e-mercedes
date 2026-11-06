@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth/server";
+import { revalidatePath } from "next/cache";
 import { requireSpesActionOrigin } from "./action-origin";
 import { getSpesActionDatabase } from "./action-runtime";
 import { createSpesPersistenceService } from "./service";
@@ -16,6 +17,7 @@ async function execute(mode: "create" | "update", input: unknown): Promise<SpesP
     const service = createSpesPersistenceService({ db: await getSpesActionDatabase(), getVerifiedUser: async () => user });
     const result = mode === "create" ? await service.createApplication(parsed.data) : await service.updateApplication(parsed.data);
     if (!result.ok) return { ok: false, error: result.error };
+    for (const path of ["/programs/spes/applicants", "/programs/spes/beneficiaries"]) revalidatePath(path);
     return { ok: true, data: { id: result.data.id, version: result.data.version } };
   } catch (error) { return { ok: false, error: sanitizeSpesFailure(error) }; }
 }

@@ -5,14 +5,13 @@ import { sql } from "drizzle-orm";
 import { assertPermission, assertProgramAccess } from "@/lib/auth/policy";
 import type { AuthorizationContext } from "@/lib/auth/types";
 import { withTupadRead, loadTupadCounts } from "./live-records.server";
-import { SYNTHETIC_SEARCH_PROVIDERS, type SearchProvider } from "@/features/search/providers.server";
+import type { SearchProvider } from "@/features/search/providers.server";
 import { searchSyntheticRecords } from "@/features/search/service.server";
 import { SEARCH_MODULES } from "@/features/search/model";
 import { REPORT_INPUT, REPORT_RESPONSE, type ReportPreview } from "@/features/reports/model";
-import { ReportError, generateSyntheticReport } from "@/features/reports/service.server";
+import { ReportError } from "@/features/reports/service.server";
 
 import { summarizeTupadCounts } from "./live-summary";
-import { isTupadOnlyRelease } from "@/config/release";
 
 const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.program==="TUPAD")!,async search(context,query,{offset,limit}){
   assertPermission(context,"search.use");assertProgramAccess(context,"TUPAD","tupad.view");
@@ -38,15 +37,13 @@ const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.progr
 }};
 
 export async function searchProductionRecords(context:AuthorizationContext,input:unknown) {
-  const providers=isTupadOnlyRelease()?[liveSearch]:SYNTHETIC_SEARCH_PROVIDERS.map(provider=>provider.module.program==="TUPAD"?liveSearch:provider);
-  return searchSyntheticRecords(context,input,providers,isTupadOnlyRelease()?"verified":"mixed");
+  return searchSyntheticRecords(context,input,[liveSearch],"verified");
 }
 
 export async function generateProductionReport(context:AuthorizationContext,input:unknown,exporting=false,readCounts:()=>Promise<Parameters<typeof summarizeTupadCounts>[0]>=loadTupadCounts):Promise<ReportPreview> {
   const parsed=REPORT_INPUT.safeParse(input);if(!parsed.success)throw new ReportError("invalid");
   if(parsed.data.program!=="TUPAD"){
-    if(isTupadOnlyRelease())throw new ReportError("invalid");
-    return generateSyntheticReport(context,input,exporting);
+    throw new ReportError("invalid");
   }
   assertPermission(context,"reports.view");assertPermission(context,"reports.generate");if(exporting)assertPermission(context,"reports.export");
   assertProgramAccess(context,"TUPAD","tupad.view");
