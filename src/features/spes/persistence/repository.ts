@@ -8,12 +8,13 @@ import type { listSchema } from "./validation";
 
 export type SpesTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 // Explicit five-field DTO; no actor IDs, submission UUIDs or arbitrary columns.
-const projection = { id: records.id, studentName: records.studentName, school: records.school,
+export const spesReadProjection = { id: records.id, studentName: records.studentName, school: records.school,
   assignedEmployer: records.assignedEmployer, allowance: records.allowance,
   applicationStatus: records.applicationStatus, version: records.version,
   directory:records.directory,programYear:records.programYear,course:records.course,yearLevel:records.yearLevel,contact:records.contact,gender:records.gender,age:records.age,address:records.address,barangay:records.barangay,
   parentsOccupation:records.parentsOccupation,parentsIncome:records.parentsIncome,familyAbroad:records.familyAbroad,
   sourceFile:records.sourceFile,sourceSheet:records.sourceSheet,sourceRow:records.sourceRow,sourceNumber:records.sourceNumber,sourceSha256:records.sourceSha256,needsReview:records.needsReview };
+const projection=spesReadProjection;
 
 /** Internal parameterized SQL adapter; the service owns all authorization. */
 export function createSpesRepository(tx: SpesTransaction) {

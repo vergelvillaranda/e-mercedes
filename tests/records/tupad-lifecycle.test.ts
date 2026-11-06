@@ -52,14 +52,10 @@ test("save failures explain duplicate review and validation without success feed
   }
 });
 
-test("lifecycle can be enabled for Development/Preview, never Vercel Production",()=>{
-  const previous={flag:process.env.TUPAD_LIFECYCLE_ENABLED,target:process.env.VERCEL_ENV};
-  try {
-    process.env.TUPAD_LIFECYCLE_ENABLED="true";
-    for(const target of ["development","preview"]){process.env.VERCEL_ENV=target;assert.equal(tupadLifecycleEnabled(),true);}
-    process.env.VERCEL_ENV="production";assert.equal(tupadLifecycleEnabled(),false);
-  }finally{
-    if(previous.flag===undefined)delete process.env.TUPAD_LIFECYCLE_ENABLED;else process.env.TUPAD_LIFECYCLE_ENABLED=previous.flag;
-    if(previous.target===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=previous.target;
-  }
+test("lifecycle stays opt-in and Production can only use the shared app namespace",()=>{
+  assert.equal(tupadLifecycleEnabled({VERCEL_ENV:"production",APP_DATABASE_SCHEMA:"app"}),false);
+  assert.equal(tupadLifecycleEnabled({VERCEL_ENV:"production",APP_DATABASE_SCHEMA:"app",TUPAD_LIFECYCLE_ENABLED:"true"}),true);
+  assert.equal(tupadLifecycleEnabled({VERCEL_ENV:"production",APP_DATABASE_SCHEMA:"app_staging",TUPAD_LIFECYCLE_ENABLED:"true"}),false);
+  assert.equal(tupadLifecycleEnabled({APP_DATABASE_SCHEMA:"app_staging",TUPAD_LIFECYCLE_ENABLED:"true"}),true);
+  assert.equal(tupadLifecycleEnabled({APP_DATABASE_SCHEMA:"unknown",TUPAD_LIFECYCLE_ENABLED:"true"}),false);
 });

@@ -25,3 +25,14 @@ export async function verifyTupadRuntimeRole(client:ReturnType<typeof postgres>)
   }
   if(role?.name!==tupadRuntimeRole||!role.restricted||role.ddl||role.owns_tables||role.memberships||!role.writes_ready)throw new TupadPersistenceError("unavailable");
 }
+
+/** Enable the optional lifecycle only after its migration and restricted grants exist. */
+export async function verifyTupadLifecycleRole(client:ReturnType<typeof postgres>) {
+  const [state]=await client`SELECT
+    (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=${applicationNamespace} AND c.relkind='r' AND c.relname IN('tupad_applicant_trash','tupad_activity_events','tupad_notification_reads','tupad_purge_approvals')) AS tables,
+    (SELECT count(*)::int FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=${applicationNamespace} AND t.tgenabled<>'D' AND t.tgname IN('tupad_activity_no_changes','tupad_activity_no_truncate','tupad_record_activity','tupad_edit_activity','tupad_trash_record_guard','tupad_trash_person_guard')) AS guards,
+    has_function_privilege(current_user,to_regprocedure(${applicationNamespace+'.tupad_move_applicant(uuid,uuid,integer,boolean)'}),'EXECUTE') AS move,
+    coalesce(has_function_privilege(current_user,to_regprocedure(${applicationNamespace+'.tupad_process_expired_applicants(integer)'}),'EXECUTE'),false) AS purge,
+    has_table_privilege(current_user,${applicationNamespace+'.tupad_records'},'DELETE,TRUNCATE') AS direct_delete`;
+  if(state.tables!==4||state.guards!==6||!state.move||state.purge||state.direct_delete)throw new TupadPersistenceError("unavailable");
+}

@@ -5,7 +5,11 @@ import { canPerformProgramOperation } from "@/lib/auth/policy";
 export const RECOVERY_HOURS = 72;
 export const RECENTLY_DELETED_HREF = "/programs/tupad/applicants#recently-deleted";
 export const trashActionInput = z.strictObject({ id: z.uuid(), expectedVersion: z.number().int().positive() });
-export function tupadLifecycleEnabled() { return process.env.VERCEL_ENV !== "production" && process.env.TUPAD_LIFECYCLE_ENABLED === "true"; }
+export function tupadLifecycleEnabled(environment:Record<string,string|undefined>=process.env) {
+  const namespace=environment.APP_DATABASE_SCHEMA??"app";
+  return environment.TUPAD_LIFECYCLE_ENABLED==="true"&&["app","app_staging"].includes(namespace)&&
+    (environment.VERCEL_ENV!=="production"||namespace==="app");
+}
 export function canManageTupadTrash(context: AuthorizationContext, action: "archive" | "restore") {
   return ["ADMIN", "SUPER_ADMIN"].includes(context.role.key) &&
     canPerformProgramOperation(context, "TUPAD", "tupad.view") &&

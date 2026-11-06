@@ -5,9 +5,14 @@ export function isTupadOnlyRelease() {
   return true;
 }
 
-export function isSpesStagingEnabled() {
-  return process.env.NODE_ENV === "development" && process.env.VERCEL_ENV !== "production" && process.env.APP_DATABASE_SCHEMA === "app_staging" && process.env.SPES_STAGING_ENABLED === "true";
+export function isSpesEnabled(environment:Record<string,string|undefined>=process.env) {
+  const namespace=environment.APP_DATABASE_SCHEMA??"app";
+  // Shared-schema activation requires an explicit, separately approved flag.
+  if(namespace==="app")return environment.SPES_ENABLED==="true";
+  return namespace==="app_staging"&&environment.NODE_ENV==="development"&&environment.VERCEL_ENV!=="production"&&environment.SPES_STAGING_ENABLED==="true";
 }
+// Retain existing callers while supporting the approved shared-schema release.
+export const isSpesStagingEnabled=isSpesEnabled;
 
 export function isTupadHistoricalViewEnabled() {
   return process.env.NODE_ENV === "development" && process.env.APP_DATABASE_SCHEMA === "app_staging" && Boolean(process.env.TUPAD_HISTORICAL_READ_DATABASE_URL);

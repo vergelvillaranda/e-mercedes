@@ -2,7 +2,8 @@ import "server-only";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { readTupadRuntimeConfiguration } from "./runtime-configuration";
-import { verifyTupadRuntimeRole } from "./runtime-policy.server";
+import { verifyTupadRuntimeRole,verifyTupadLifecycleRole } from "./runtime-policy.server";
+import { tupadLifecycleEnabled } from "./lifecycle";
 import * as foundation from "@/db/schema";
 import { TupadPersistenceError } from "../persistence/errors";
 
@@ -21,5 +22,6 @@ export async function getTupadRuntimeDatabase() {
     connection = { client, db: drizzle(client, { schema: foundation, logger: false }) };
   }
   await verifyTupadRuntimeRole(connection.client);
+  if(tupadLifecycleEnabled())await verifyTupadLifecycleRole(connection.client);
   return connection.db;
 }
