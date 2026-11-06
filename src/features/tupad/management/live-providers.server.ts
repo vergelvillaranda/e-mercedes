@@ -20,8 +20,14 @@ const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.progr
   const pattern=`%${query.replace(/[\\%_]/g,"\\$&")}%`;
   return withTupadRead(async tx=>{
     const where=sql`${activeTupadRecord()} AND (concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) ILIKE ${pattern}
-      OR p.barangay ILIKE ${pattern} OR p.municipality ILIKE ${pattern} OR b.label ILIKE ${pattern}
-      OR COALESCE(r.application_decision,r.workflow_status::text,'No recorded status') ILIKE ${pattern})`;
+      OR r.tupad_id ILIKE ${pattern} OR p.street ILIKE ${pattern} OR p.barangay ILIKE ${pattern}
+      OR p.municipality ILIKE ${pattern} OR p.province ILIKE ${pattern} OR p.contact ILIKE ${pattern}
+      OR p.sex ILIKE ${pattern} OR p.birthdate::text ILIKE ${pattern}
+      OR b.label ILIKE ${pattern} OR b.official_batch_number ILIKE ${pattern} OR r.year::text ILIKE ${pattern}
+      OR r.category ILIKE ${pattern} OR r.participation_kind ILIKE ${pattern}
+      OR r.days_worked::text ILIKE ${pattern} OR r.daily_wage::text ILIKE ${pattern} OR r.total_amount::text ILIKE ${pattern}
+      OR r.source_file ILIKE ${pattern} OR r.source_sheet ILIKE ${pattern}
+      OR r.application_decision ILIKE ${pattern} OR r.workflow_status::text ILIKE ${pattern})`;
     const [count]=await tx.execute<{total:number}>(sql`SELECT count(*)::int AS total FROM ${applicationTable("tupad_records")} r JOIN ${applicationTable("tupad_people")} p ON p.id=r.person_id JOIN ${applicationTable("tupad_batches")} b ON b.id=r.batch_id AND b.year=r.year WHERE ${where}`);
     const hits=await tx.execute<{key:string;title:string;summary:string;status:string}>(sql`SELECT r.id::text AS key,concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) AS title,
       left(concat_ws(' · ',p.barangay,p.municipality,b.label),240) AS summary,COALESCE(r.application_decision,r.workflow_status::text,'No recorded status') AS status

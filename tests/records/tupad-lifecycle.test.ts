@@ -44,6 +44,14 @@ test("persistent activity uses fixed destinations and never includes beneficiary
   for(const extra of [{name:"Beneficiary Name"},{contact:"Private"},{href:"https://evil.invalid"}])assert.equal(LIVE_NOTIFICATION_PAYLOAD.safeParse({...item,...extra}).success,false);
 });
 
+test("save failures explain duplicate review and validation without success feedback",async()=>{
+  for(const [error,expected] of [["review_required",/matching record/i],["duplicate",/already saved/i],["validation",/fields and selected batch/i]] as const){
+    const messages:string[]=[];
+    const result=await confirmTupadAction(async()=>({ok:false,error}),"add",{success:()=>assert.fail(),error:message=>messages.push(message)});
+    assert.equal(result.reason,error);assert.equal(messages.length,1);assert.match(messages[0],expected);
+  }
+});
+
 test("lifecycle can be enabled for Development/Preview, never Vercel Production",()=>{
   const previous={flag:process.env.TUPAD_LIFECYCLE_ENABLED,target:process.env.VERCEL_ENV};
   try {

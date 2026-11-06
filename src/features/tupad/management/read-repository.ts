@@ -26,7 +26,15 @@ export function createTupadReadRepository(tx:TupadTransaction){
       const where=and(directoryWhere(input.directory),input.year?eq(records.year,input.year):undefined,input.batchId?eq(records.batchId,input.batchId):undefined,
         input.decision==="unrecorded"?isNull(records.applicationDecision):input.decision?eq(records.applicationDecision,input.decision):undefined,
         input.workflowStatus?eq(records.workflowStatus,input.workflowStatus):undefined,
-        input.search?or(ilike(fullName,pattern),ilike(records.tupadId,pattern),ilike(people.barangay,pattern),ilike(people.municipality,pattern),ilike(sql<string>`${records.year}::text`,pattern)):undefined);
+        input.search?or(...[
+          fullName, records.tupadId, people.street, people.barangay, people.municipality, people.province,
+          people.contact, people.sex, batches.label, batches.officialBatchNumber,
+          records.category, records.participationKind, records.applicationDecision,
+          records.sourceFile, records.sourceSheet,
+          sql<string>`${people.birthdate}::text`, sql<string>`${records.year}::text`,
+          sql<string>`${records.workflowStatus}::text`, sql<string>`${records.daysWorked}::text`,
+          sql<string>`${records.dailyWage}::text`, sql<string>`${records.totalAmount}::text`,
+        ].map(field=>ilike(field,pattern))):undefined);
       const sort={fullName,tupadId:records.tupadId,year:records.year,createdAt:records.createdAt,batch:batches.label,workflow:records.workflowStatus,decision:records.applicationDecision,days:records.daysWorked,review:records.validationDisposition}[input.sort],direction=input.direction==="asc"?asc:desc;
       const rows=await joined().where(where).orderBy(direction(sort),asc(records.id)).limit(input.pageSize).offset((input.page-1)*input.pageSize);
       const [count]=await tx.select({total:sql<number>`count(*)::int`}).from(records).innerJoin(people,eq(records.personId,people.id)).innerJoin(batches,and(eq(records.batchId,batches.id),eq(records.year,batches.year))).where(where);

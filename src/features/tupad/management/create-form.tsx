@@ -11,8 +11,7 @@ import { possibleManagedDuplicate } from "./model";
 import { TUPAD_CREATE_FIELDS, TUPAD_CREATE_FORM_SCHEMA, TUPAD_CREATE_STEPS, tupadCreateDefaults, tupadCreateReview } from "./create-form-model";
 import { useTupadManagement } from "./session";
 
-/** Presentation adapter only. The existing temporary store and independent
- * server-side security/persistence boundaries are deliberately unchanged. */
+/** The session owns persistence; this form never stores saved records locally. */
 export function TupadCreateForm({onCreated,finalFocus}:{onCreated:(message:string)=>void;finalFocus:ComponentProps<typeof RecordFormDialog>["finalFocus"]}){
   const session=useTupadManagement(),[open,setOpen]=useState(false),[pending,setPending]=useState<{values:RecordFormValues;submissionId:string;duplicate:boolean}|null>(null);
   const submission=useRef<string|null>(null),confirmationOpen=useRef(false),completed=useRef(false);

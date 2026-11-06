@@ -14,7 +14,11 @@ export async function confirmTupadAction(
   try {
     const result = await action();
     if (result.ok) feedback.success(TUPAD_SUCCESS[kind]);
-    else feedback.error(result.error === "conflict" ? "The record changed or its recovery deadline passed. Refresh and try again." : TUPAD_FAILURE);
+    else feedback.error(result.error === "conflict" ? "The record changed or its recovery deadline passed. Refresh and try again."
+      : result.error === "review_required" ? "A matching record exists. Review it, then confirm only if this is a separate participation."
+      : result.error === "duplicate" ? "This submission was already saved. Refresh the directory before submitting again."
+      : result.error === "validation" ? "Check the applicant fields and selected batch. The operation was not saved."
+      : TUPAD_FAILURE);
     return { ok: result.ok, reason: result.error };
   } catch { feedback.error(TUPAD_FAILURE); return { ok: false, reason: "unavailable" }; }
 }
