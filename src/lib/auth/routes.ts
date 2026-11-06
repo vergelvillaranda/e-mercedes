@@ -7,6 +7,7 @@ export const protectedRoutes: Record<string, { permission: PermissionKey; progra
   "/programs/tupad": { permission: "tupad.view", program: "TUPAD" },
   "/programs/tupad/beneficiaries": { permission: "tupad.view", program: "TUPAD" },
   "/programs/tupad/applicants": { permission: "tupad.view", program: "TUPAD" },
+  "/programs/tupad/historical": { permission: "tupad.view", program: "TUPAD" },
   "/programs/spes": { permission: "spes.view", program: "SPES" },
   "/programs/spes/beneficiaries": { permission: "spes.view", program: "SPES" },
   "/programs/spes/applicants": { permission: "spes.view", program: "SPES" },

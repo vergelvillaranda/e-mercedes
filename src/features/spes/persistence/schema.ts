@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, numeric, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean,check,index,integer,jsonb,numeric,text,unique,uuid,varchar } from "drizzle-orm/pg-core";
 import { appSchema, timestamps } from "@/db/schema/common";
 import { profiles } from "@/db/schema/profiles";
 import { SPES_STATUSES } from "../demo-records";
@@ -15,7 +15,13 @@ export const spesApplications = appSchema.table("spes_applications", {
   assignedEmployer: varchar("assigned_employer", { length: 240 }),
   // No numeric(p,s) typmod: reject excess scale, never silently round input.
   allowance: numeric("allowance"),
-  applicationStatus: spesStatus("application_status").notNull(),
+  applicationStatus: spesStatus("application_status"),
+  directory:text("directory").$type<"Applicants"|"Beneficiaries">().notNull().default("Applicants"),
+  programYear:integer("program_year"),
+  course:text("course"),yearLevel:text("year_level"),contact:text("contact"),gender:text("gender"),age:text("age"),address:text("address"),barangay:text("barangay"),
+  parentsOccupation:text("parents_occupation"),parentsIncome:text("parents_income"),familyAbroad:text("family_abroad"),
+  sourceFile:text("source_file"),sourceSha256:varchar("source_sha256",{length:64}),sourceSheet:text("source_sheet"),sourceRow:integer("source_row"),sourceNumber:text("source_number"),sourceData:jsonb("source_data"),
+  needsReview:boolean("needs_review").notNull().default(false),isTest:boolean("is_test").notNull().default(false),
   version: integer("version").default(1).notNull(),
   createdBy: uuid("created_by").notNull().references(() => profiles.id, { onDelete: "restrict" }),
   updatedBy: uuid("updated_by").notNull().references(() => profiles.id, { onDelete: "restrict" }),

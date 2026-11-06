@@ -6,7 +6,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "dev": "next dev --hostname :: --port 3000",
+    "dev": "next dev --webpack --hostname :: --port 3000",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",

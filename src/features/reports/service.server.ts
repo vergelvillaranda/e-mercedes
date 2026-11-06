@@ -5,13 +5,13 @@ import { protectedRoutes } from "@/lib/auth/routes";
 import { calendarDate,isReportingMonth } from "@/features/dashboard/dates";
 import { REPORT_INPUT,REPORT_PROGRAMS,REPORT_RESPONSE,MAX_REPORT_ROWS,type ReportScope,type ReportPreview } from "./model";
 import { SYNTHETIC_REPORT_PROVIDERS,type ReportProvider } from "./providers.server";
-import { isTupadOnlyRelease } from "@/config/release";
+import { isTupadOnlyRelease,isSpesStagingEnabled } from "@/config/release";
 
 export class ReportError extends Error{constructor(public readonly category:"invalid"|"unavailable"|"too_large"){super("REPORT_OPERATION_UNAVAILABLE");}}
 export function getReportScope(context:AuthorizationContext):ReportScope{
   assertPermission(context,"reports.view");
   const generate=hasPermission(context,"reports.generate");
-  return {programs:REPORT_PROGRAMS.filter(item=>(!isTupadOnlyRelease()||item.program==="TUPAD")&&canPerformProgramOperation(context,item.program,protectedRoutes[item.href].permission)),
+  return {programs:REPORT_PROGRAMS.filter(item=>(!isTupadOnlyRelease()||item.program==="TUPAD"||item.program==="SPES"&&isSpesStagingEnabled())&&canPerformProgramOperation(context,item.program,protectedRoutes[item.href].permission)),
     generate,export:generate&&hasPermission(context,"reports.export"),lmi:!isTupadOnlyRelease()};
 }
 /** The selected month refers ONLY to the explicit recorded field, not a KPI,

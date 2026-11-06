@@ -12,6 +12,10 @@ import { REPORT_INPUT, REPORT_RESPONSE, type ReportPreview } from "@/features/re
 import { ReportError } from "@/features/reports/service.server";
 
 import { summarizeTupadCounts } from "./live-summary";
+import { isSpesStagingEnabled } from "@/config/release";
+import { spesSearchProvider,loadSpesCounts } from "@/features/spes/persistence/insights.server";
+import { summarizeSpes } from "@/features/spes/summary";
+import { SPES_STATUSES } from "@/features/spes/demo-records";
 
 const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.program==="TUPAD")!,async search(context,query,{offset,limit}){
   assertPermission(context,"search.use");assertProgramAccess(context,"TUPAD","tupad.view");
@@ -37,11 +41,18 @@ const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.progr
 }};
 
 export async function searchProductionRecords(context:AuthorizationContext,input:unknown) {
-  return searchSyntheticRecords(context,input,[liveSearch],"verified");
+  return searchSyntheticRecords(context,input,[liveSearch,...(isSpesStagingEnabled()?[spesSearchProvider]:[])],"verified");
 }
 
 export async function generateProductionReport(context:AuthorizationContext,input:unknown,exporting=false,readCounts:()=>Promise<Parameters<typeof summarizeTupadCounts>[0]>=loadTupadCounts):Promise<ReportPreview> {
   const parsed=REPORT_INPUT.safeParse(input);if(!parsed.success)throw new ReportError("invalid");
+  if(parsed.data.program==="SPES"&&isSpesStagingEnabled()){
+    assertPermission(context,"reports.view");assertPermission(context,"reports.generate");if(exporting)assertPermission(context,"reports.export");assertProgramAccess(context,"SPES","spes.view");
+    const request=parsed.data;if(request.type!=="program-summary"||request.status!=="all"&&![...SPES_STATUSES,"Not recorded"].includes(request.status))throw new ReportError("invalid");
+    const base:ReportPreview={...request,source:"verified",state:"unavailable",programLabel:"SPES",reportName:"SPES Summary",periodBasis:"Source program years; directory and recorded status are separate",generatedBy:"Authenticated operator",generatedAt:new Date().toISOString(),total:null,excludedUndated:null,counts:[],artaRows:[],reason:""};
+    if(request.period!=="all")return {...base,reason:"SPES source records contain years, not approved monthly application dates. Choose all program years."};
+    const summary=summarizeSpes(await loadSpesCounts(),request.status);return REPORT_RESPONSE.parse({...base,...summary,state:summary.total?"ready":"empty",excludedUndated:0});
+  }
   if(parsed.data.program!=="TUPAD"){
     throw new ReportError("invalid");
   }

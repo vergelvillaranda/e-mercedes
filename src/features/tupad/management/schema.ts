@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, date, foreignKey, index, integer, jsonb, numeric, primaryKey, text, unique, uuid, varchar } from "drizzle-orm/pg-core";
-import { appSchema, timestamps } from "@/db/schema/common";
+import { appSchema as defaultSchema, timestamps } from "@/db/schema/common";
 import { profiles } from "@/db/schema/profiles";
 import { userProgramAssignments } from "@/db/schema/user-program-assignments";
 import { tupadStatus } from "../persistence/schema";
@@ -8,26 +8,27 @@ import { tupadStatus } from "../persistence/schema";
 /** T3 normalized successor candidate. Kept out of the active schema barrel and
  * journal. The previously hash-pinned flat proposal remains untouched. Person
  * UUIDs are explicit identity links, never deduced from name/DOB similarity. */
-export const tupadPeople=appSchema.table("tupad_people",{
+export function defineManagedTupadSchema(appSchema = defaultSchema) {
+const tupadPeople=appSchema.table("tupad_people",{
   id:uuid("id").defaultRandom().primaryKey(),
   firstName:varchar("first_name",{length:120}),middleName:varchar("middle_name",{length:120}),lastName:varchar("last_name",{length:120}),extensionName:varchar("extension_name",{length:120}),
   sex:varchar("sex",{length:120}),birthdate:date("birthdate",{mode:"string"}),contact:varchar("contact",{length:80}),
   street:varchar("street",{length:240}),barangay:varchar("barangay",{length:120}),municipality:varchar("municipality",{length:120}),province:varchar("province",{length:120}),dependent:varchar("dependent",{length:2048}),
   createdBy:uuid("created_by").notNull().references(()=>profiles.id,{onDelete:"restrict"}),...timestamps(),
 },table=>[index("tupad_people_name_idx").on(table.lastName,table.firstName)]);
-export const tupadBatches=appSchema.table("tupad_batches",{
+const tupadBatches=appSchema.table("tupad_batches",{
   id:uuid("id").primaryKey(),year:integer("year").notNull(),label:varchar("label",{length:120}).notNull(),
   officialBatchNumber:varchar("official_batch_number",{length:120}),sourceFile:varchar("source_file",{length:240}).notNull(),...timestamps(),
 },table=>[unique("tupad_batch_year_identity").on(table.id,table.year),check("tupad_batch_year_check",sql`${table.year} BETWEEN 1900 AND 9999`)]);
-export const tupadCreatorAuthorizations=appSchema.table("tupad_creator_authorizations",{
+const tupadCreatorAuthorizations=appSchema.table("tupad_creator_authorizations",{
   userId:uuid("user_id").notNull().references(()=>profiles.id,{onDelete:"cascade"}),programKey:text("program_key").default("TUPAD").notNull(),
   grantedBy:uuid("granted_by").notNull().references(()=>profiles.id,{onDelete:"restrict"}),...timestamps(),
 },table=>[primaryKey({columns:[table.userId]}),check("tupad_creator_program_check",sql`${table.programKey}='TUPAD'`),foreignKey({columns:[table.userId,table.programKey],foreignColumns:[userProgramAssignments.userId,userProgramAssignments.programKey]}).onDelete("cascade")]);
-export const tupadImportRuns=appSchema.table("tupad_import_runs",{
+const tupadImportRuns=appSchema.table("tupad_import_runs",{
   id:uuid("id").primaryKey(),manifestDigest:varchar("manifest_digest",{length:64}).notNull().unique(),records:integer("records").notNull(),warnings:integer("warnings").notNull(),
   actorId:uuid("actor_id").notNull().references(()=>profiles.id,{onDelete:"restrict"}),...timestamps(),
 });
-export const tupadRecords=appSchema.table("tupad_records",{
+const tupadRecords=appSchema.table("tupad_records",{
   id:uuid("id").defaultRandom().primaryKey(),personId:uuid("person_id").notNull().references(()=>tupadPeople.id,{onDelete:"restrict"}),
   batchId:uuid("batch_id").notNull(),year:integer("year").notNull(),category:text("category").$type<"Beneficiaries"|"Applicants">().notNull(),
   participationKind:text("participation_kind").$type<"MANUAL_ENTRY"|"PAYROLL_WORKSHEET"|"DIDNT_WORK"|"HISTORICAL_REGISTRY">().notNull(),
@@ -55,11 +56,11 @@ export const tupadRecords=appSchema.table("tupad_records",{
 ]);
 
 /** Additive local candidate only; capability rows are never runtime-writable. */
-export const tupadReviewerAuthorizations=appSchema.table("tupad_reviewer_authorizations",{
+const tupadReviewerAuthorizations=appSchema.table("tupad_reviewer_authorizations",{
   userId:uuid("user_id").notNull().references(()=>profiles.id,{onDelete:"cascade"}),programKey:text("program_key").default("TUPAD").notNull(),
   capability:text("capability").$type<"decide"|"reopen">().notNull(),grantedBy:uuid("granted_by").notNull().references(()=>profiles.id,{onDelete:"restrict"}),...timestamps(),
 },table=>[primaryKey({columns:[table.userId,table.capability]}),check("tupad_reviewer_capability_check",sql`${table.programKey}='TUPAD' AND ${table.capability} IN ('decide','reopen')`),foreignKey({columns:[table.userId,table.programKey],foreignColumns:[userProgramAssignments.userId,userProgramAssignments.programKey]}).onDelete("cascade")]);
-export const tupadApplicationDecisions=appSchema.table("tupad_application_decisions",{
+const tupadApplicationDecisions=appSchema.table("tupad_application_decisions",{
   requestId:uuid("request_id").primaryKey(),recordId:uuid("record_id").notNull().references(()=>tupadRecords.id,{onDelete:"restrict"}),
   fromDecision:text("from_decision").$type<"Pending Review"|"Approved"|"Not Approved">().notNull(),toDecision:text("to_decision").$type<"Pending Review"|"Approved"|"Not Approved">().notNull(),reason:varchar("reason",{length:1000}).notNull(),
   actorId:uuid("actor_id").notNull().references(()=>profiles.id,{onDelete:"restrict"}),recordVersion:integer("record_version").notNull(),
@@ -69,3 +70,6 @@ export const tupadApplicationDecisions=appSchema.table("tupad_application_decisi
   check("tupad_decision_transition_check",sql`(${table.fromDecision}='Pending Review' AND ${table.toDecision} IN ('Approved','Not Approved')) OR (${table.fromDecision} IN ('Approved','Not Approved') AND ${table.toDecision}='Pending Review')`),
   check("tupad_decision_reason_check",sql`${table.toDecision}='Approved' OR length(btrim(${table.reason}))>=3`),
 ]);
+return {tupadPeople,tupadBatches,tupadCreatorAuthorizations,tupadImportRuns,tupadRecords,tupadReviewerAuthorizations,tupadApplicationDecisions};
+}
+export const {tupadPeople,tupadBatches,tupadCreatorAuthorizations,tupadImportRuns,tupadRecords,tupadReviewerAuthorizations,tupadApplicationDecisions}=defineManagedTupadSchema();

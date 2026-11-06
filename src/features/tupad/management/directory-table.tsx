@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 
 type Query = z.infer<typeof tupadListQuery>;
 const sortKeys: Record<string,Query["sort"]> = {name:"fullName",tupadId:"tupadId",year:"year",batch:"batch",workflow:"workflow",decision:"decision",days:"days",review:"review"};
-export function TupadDirectoryTable({ page, columns }: { page:TupadDirectoryPage; columns:readonly RecordColumn<ManagedRecord>[] }) {
+export function TupadDirectoryTable({ page, columns, includeDirectory=false }: { page:TupadDirectoryPage; columns:readonly RecordColumn<ManagedRecord>[];includeDirectory?:boolean }) {
   const router=useRouter(),pathname=usePathname(),[pending,startTransition]=useTransition();
   const [search,setSearch]=useState(page.query.search),debounced=useDebouncedValue(search);
   const lastSearch=useRef(debounced);
@@ -25,7 +25,7 @@ export function TupadDirectoryTable({ page, columns }: { page:TupadDirectoryPage
   },[]);
   function change(patch:Partial<Query>) {
     const next={...page.query,...patch};const params=new URLSearchParams();
-    for(const [key,value] of Object.entries(next))if(key!=="directory"&&value!==undefined&&value!=="")params.set(key,String(value));
+    for(const [key,value] of Object.entries(next))if((key!=="directory"||includeDirectory)&&value!==undefined&&value!=="")params.set(key,String(value));
     startTransition(()=>router.replace(`${pathname}?${params}`,{scroll:false}));
   }
   const changeSearch=useEffectEvent((value:string)=>change({search:value,page:1}));

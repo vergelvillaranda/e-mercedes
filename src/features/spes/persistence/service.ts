@@ -52,7 +52,9 @@ export function createSpesPersistenceService(dependencies: { db: Database; getVe
     }); },
     updateApplication(input: unknown) { return authorized("spes.update", async (tx, actor) => {
       const data = parse(updateApplicationSchema, input), repository = createSpesRepository(tx);
-      if (!await repository.get(data.id)) throw new SpesPersistenceError("not_found");
+      const existing=await repository.get(data.id);
+      if (!existing) throw new SpesPersistenceError("not_found");
+      if(existing.sourceSha256&&(existing.directory!==data.values.directory||String(existing.programYear??"")!==data.values.programYear))throw new SpesPersistenceError("validation");
       const record = await repository.update(data.id, data.expectedVersion, { ...applicationValues(data.values), updatedBy: actor });
       if (!record) throw new SpesPersistenceError("conflict");
       await audit(tx, actor, "UPDATE", record.id, record.version);

@@ -9,7 +9,7 @@ export async function loadSpesDirectory(directory: "Applicants" | "Beneficiaries
   const context=await requirePageAccess(`/programs/spes/${directory.toLowerCase()}`);
   const value=(key:string)=>typeof params[key]==="string"?params[key] as string:undefined;
   const query=listSchema.parse({directory,search:value("search"),applicationStatus:value("applicationStatus")||undefined,
-    sort:value("sort"),direction:value("direction"),page:value("page")?Number(value("page")):undefined,pageSize:20});
+    year:value("year")?Number(value("year")):undefined,sort:value("sort"),direction:value("direction"),page:value("page")?Number(value("page")):undefined,pageSize:20});
   const db=await getSpesActionDatabase();
   const result=await createSpesPersistenceService({db,getVerifiedUser:async()=>context.user}).list(query);
   if(!result.ok)throw new Error("SPES database records are unavailable.");

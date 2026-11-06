@@ -4,7 +4,8 @@ import { canPerformProgramOperation } from "@/lib/auth/policy";
 import { loadTupadCounts } from "@/features/tupad/management/live-records.server";
 import { summarizeTupadCounts } from "@/features/tupad/management/live-summary";
 import { getDashboardSnapshot } from "./data.server";
-import { isTupadOnlyRelease } from "@/config/release";
+import { isTupadOnlyRelease,isSpesStagingEnabled } from "@/config/release";
+import { loadSpesCounts } from "@/features/spes/persistence/insights.server";
 import type { Statistic } from "./model";
 
 export async function getProductionDashboardSnapshot(context:AuthorizationContext,mode:unknown,period:undefined,analyticsPeriod:unknown,readCounts:()=>Promise<Parameters<typeof summarizeTupadCounts>[0]>=loadTupadCounts) {
@@ -19,6 +20,10 @@ export async function getProductionDashboardSnapshot(context:AuthorizationContex
     const unavailable={state:"unavailable" as const,reason:"Unavailable in the TUPAD-only release; no verified source is connected."};
     snapshot.trends=unavailable;snapshot.categories=unavailable;snapshot.activity=unavailable;snapshot.calendar=unavailable;
     snapshot.lmi={allowed:false,state:"unavailable"};
+  }
+  if(isSpesStagingEnabled()&&canPerformProgramOperation(context,"SPES","spes.view")){
+    try{const rows=await loadSpesCounts();snapshot.core=[...snapshot.core,...(["Applicants","Beneficiaries"] as const).map(directory=>({key:`spes-${directory.toLowerCase()}`,label:`SPES ${directory} records · All source years`,unit:"count" as const,data:{state:"available" as const,source:"verified" as const,value:rows.filter(r=>r.directory===directory).reduce((n,r)=>n+r.count,0)}}))];}
+    catch{snapshot.core=[...snapshot.core,{key:"spes",label:"SPES records",unit:"count",data:{state:"unavailable",reason:"SPES database unavailable. No sample counts substituted."}}];}
   }
   if(!canPerformProgramOperation(context,"TUPAD","tupad.view"))return snapshot;
   let tupad:Statistic[];

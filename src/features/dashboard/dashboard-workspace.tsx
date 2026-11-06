@@ -23,13 +23,14 @@ const CrossProgramAnalytics = dynamic(() => import("./analytics-overview").then(
 const ProgramAnalyticsDetail = dynamic(() => import("./analytics-overview").then(module => module.ProgramAnalyticsDetail), { loading: AnalyticsLoading });
 
 export function DashboardWorkspace({ snapshot, tupadOnly=false }: { snapshot: DashboardSnapshot; tupadOnly?:boolean }) {
+  const hasSpes=snapshot.core.some(item=>item.key.startsWith("spes"));
   const [module, setModule] = useState("all"), [detail, setDetail] = useState(snapshot.analytics.programs[0]?.program ?? "TUPAD");
   const programs = snapshot.analytics.programs.filter(program => module === "all" || program.program === module);
   if(tupadOnly)return <div className="space-y-5">
-    <PageHeader title="Dashboard" description="Verified TUPAD records across all program years."/>
-    <StatisticsGrid title="TUPAD records" statistics={snapshot.core}/>
+    <PageHeader title="Dashboard" description={hasSpes?"Verified TUPAD and SPES records across source years.":"Verified TUPAD records across all program years."}/>
+    <StatisticsGrid title={hasSpes?"Program records":"TUPAD records"} statistics={snapshot.core}/>
     {!snapshot.core.length&&<p role="status">TUPAD statistics are unavailable for your program access.</p>}
-    <p className="type-helper">Other programs, analytics, calendar, LMI and user administration are unavailable in this TUPAD-only release. No demonstration data is displayed.</p>
+    <p className="type-helper">{hasSpes?"Counts are source records, not unique people or proof of deployment, completion or payment. Other unfinished features remain unavailable.":"Other programs, analytics, calendar, LMI and user administration are unavailable in this TUPAD-only release. No demonstration data is displayed."}</p>
   </div>;
   return <div className="dashboard-workspace">
     <div className="dashboard-hero">

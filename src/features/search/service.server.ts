@@ -4,12 +4,12 @@ import { protectedRoutes } from "@/lib/auth/routes";
 import type { AuthorizationContext } from "@/lib/auth/types";
 import { SEARCH_MODULES, SEARCH_INPUT, SEARCH_RESPONSE, type SearchPage } from "./model";
 import { SYNTHETIC_SEARCH_PROVIDERS, type SearchProvider } from "./providers.server";
-import { isTupadOnlyRelease } from "@/config/release";
+import { isTupadOnlyRelease,isSpesStagingEnabled } from "@/config/release";
 
 export class SearchInputError extends Error { constructor() { super("INVALID_SEARCH_INPUT"); } }
 export function getSearchModules(context: AuthorizationContext) {
   assertPermission(context, "search.use");
-  return SEARCH_MODULES.filter(module => (!isTupadOnlyRelease() || module.program === "TUPAD") && canPerformProgramOperation(context, module.program, protectedRoutes[module.href].permission));
+  return SEARCH_MODULES.filter(module => (!isTupadOnlyRelease() || module.program === "TUPAD" || module.program==="SPES"&&isSpesStagingEnabled()) && canPerformProgramOperation(context, module.program, protectedRoutes[module.href].permission));
 }
 /** No cross-request cache, unrestricted table query or browser-side authorization.
  * The fixed trusted registry is not supplied by a request. Injection is for tests.

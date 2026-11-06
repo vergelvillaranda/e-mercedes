@@ -9,7 +9,7 @@ export class AccessError extends Error {
   }
 }
 
-export function resolveContext(userId: string, profile: Profile | null, role: Role | null,
+export function resolveContext(userId: string, profile: Pick<Profile,"id"|"fullName"|"username"|"roleId"|"accountStatus"> | null, role: Pick<Role,"id"|"key"|"name"|"isSystem"> | null,
   permissions: readonly string[], programs: readonly string[]): AuthorizationContext {
   if (!profile || !role || profile.id !== userId || profile.roleId !== role.id ||
       !SYSTEM_ROLES.some((known) => known.key === role.key) || !role.isSystem) throw new AccessError("missing_profile");

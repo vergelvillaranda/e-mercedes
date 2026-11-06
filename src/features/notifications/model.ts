@@ -19,19 +19,20 @@ export const DEMO_NOTIFICATION_PAYLOAD = z.object({
 }).strict();
 export type DemoNotification = z.infer<typeof DEMO_NOTIFICATION_PAYLOAD>;
 export const LIVE_NOTIFICATION_PAYLOAD = z.strictObject({
-  id:z.uuid(), module:z.literal("TUPAD"), source:z.literal("database"),
-  event:z.enum(["added","updated","approved","rejected","reopened","deleted","restored","permanently_deleted"]),
+  id:z.uuid(), module:z.enum(["TUPAD","SPES"]), source:z.literal("database"),
+  event:z.enum(["added","updated","status_changed","approved","rejected","reopened","deleted","restored","permanently_deleted"]),
   actor:z.string().min(1).max(240).refine(value=>!/[\u0000-\u001f\u007f]/.test(value)),
   occurredAt:z.iso.datetime(),unread:z.boolean(),
 });
 export type LiveNotification=z.infer<typeof LIVE_NOTIFICATION_PAYLOAD>;
 export const NOTIFICATION_PAYLOAD=z.union([DEMO_NOTIFICATION_PAYLOAD,LIVE_NOTIFICATION_PAYLOAD]);
 export type ActivityNotification=DemoNotification|LiveNotification;
-const liveActions={added:"Applicant added",updated:"Applicant updated",approved:"Applicant approved",rejected:"Applicant marked as Not Approved",reopened:"Application reopened for review",deleted:"Applicant moved to Recently Deleted",restored:"Applicant restored",permanently_deleted:"Applicant permanently deleted"} as const;
+const liveActions={added:"Applicant added",updated:"Applicant updated",status_changed:"Recorded status changed",approved:"Applicant approved",rejected:"Applicant marked as Not Approved",reopened:"Application reopened for review",deleted:"Applicant moved to Recently Deleted",restored:"Applicant restored",permanently_deleted:"Applicant permanently deleted"} as const;
 const actions = { created: "Record created", updated: "Record updated", status_changed: "Recorded status changed" } as const;
 /** Descriptions/destinations come from a closed vocabulary, never record fields,
  * arbitrary URLs, actor identifiers or client-supplied prose. No record IDs. */
 export function notificationPresentation(item: ActivityNotification) {
+  if(item.source==="database"&&item.module==="SPES")return {title:item.event==="added"?"SPES record added":item.event==="status_changed"?"SPES status updated":"SPES record updated",description:`SPES · ${item.actor}`,actor:item.actor,href:"/programs/spes",moduleLabel:"SPES"};
   if(item.source==="database")return {title:liveActions[item.event],description:`TUPAD · ${item.actor}`,actor:item.actor,
     href:["deleted","restored","permanently_deleted"].includes(item.event)?"/programs/tupad/applicants#recently-deleted":"/programs/tupad/applicants",moduleLabel:["deleted","restored","permanently_deleted"].includes(item.event)?"Recently Deleted":"TUPAD applicants"};
   const destination = NOTIFICATION_DESTINATIONS[item.module];

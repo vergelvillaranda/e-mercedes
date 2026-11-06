@@ -14,6 +14,7 @@ import { notifyActionFailure } from "@/lib/action-feedback";
 
 export function ReportsWorkspace({scope,currentMonth,liveTupad=false,tupadOnly=false}:{scope:ReportScope;currentMonth:string;liveTupad?:boolean;tupadOnly?:boolean}){
   const id=useId();
+  const hasSpes=scope.programs.some(program=>program.program==="SPES");
   const [selection,setSelection]=useState<ReportInput>({type:"program-summary",program:scope.programs[0]?.program??"",period:"all",status:"all"});
   const key=JSON.stringify(selection),[outcome,setOutcome]=useState<{key:string;report?:ReportPreview;error?:string}|null>(null);
   const [pending,setPending]=useState<"preview"|"export"|null>(null),[feedback,setFeedback]=useState("");
@@ -39,20 +40,20 @@ export function ReportsWorkspace({scope,currentMonth,liveTupad=false,tupadOnly=f
         if(!parsed.success||parsed.data.type!==selection.type||parsed.data.program!==selection.program||parsed.data.period!==selection.period||parsed.data.status!==selection.status)throw new Error("INVALID_REPORT_RESPONSE");
         if(!controller.signal.aborted)setOutcome({key,report:parsed.data});
       }else{
-        const disposition=response.headers.get("Content-Disposition"),match=/^attachment; filename="(e-peso-(?:synthetic|tupad)-[a-z0-9_-]+\.csv)"$/.exec(disposition??"");
+        const disposition=response.headers.get("Content-Disposition"),match=/^attachment; filename="(e-peso-(?:synthetic|tupad|spes)-[a-z0-9_-]+\.csv)"$/.exec(disposition??"");
         if(!match||response.headers.get("Content-Type")?.toLowerCase()!=="text/csv; charset=utf-8")throw new Error("INVALID_DOWNLOAD");
         const blob=await response.blob();if(blob.size>256*1024)throw new Error("INVALID_DOWNLOAD");
         if(!controller.signal.aborted){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=match[1];document.body.appendChild(link);
-          try{link.click();setFeedback(liveTupad&&selection.program==="TUPAD"?"TUPAD summary CSV downloaded. It contains status counts only.":"Synthetic summary CSV downloaded. It contains status counts only, not individual records or financial fields.");toast.success(liveTupad&&selection.program==="TUPAD"?"TUPAD CSV download started":"Synthetic CSV download started",{id:"report-export",description:"Status-count summary only. Your browser controls download completion."});}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}}
+          try{link.click();setFeedback(liveTupad&&(selection.program==="TUPAD"||selection.program==="SPES")?`${selection.program} summary CSV downloaded. It contains record counts only.`:"Synthetic summary CSV downloaded. It contains status counts only, not individual records or financial fields.");toast.success(liveTupad&&(selection.program==="TUPAD"||selection.program==="SPES")?`${selection.program} CSV download started`:"Synthetic CSV download started",{id:"report-export",description:"Status-count summary only. Your browser controls download completion."});}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}}
       }
     }catch{if(!controller.signal.aborted){setOutcome({key,error:"The report could not be prepared. Your session, permissions, selection or the report service may be unavailable. No file was downloaded."});notifyActionFailure("unavailable","report-operation");}}
     finally{running.current=false;if(mounted.current)setPending(null);}
   }
   return <div className="space-y-5">
-    <PageHeader title="Reports and Export" description={tupadOnly?"Verified TUPAD status summaries and summary CSV exports.":liveTupad?"TUPAD database summaries, other program demonstrations and recorded ARTA fields.":"Synthetic program summaries, recorded ARTA fields and the authorized LMI viewer foundation."}/>
+    <PageHeader title="Reports and Export" description={tupadOnly?(hasSpes?"Verified TUPAD and SPES summaries and summary CSV exports.":"Verified TUPAD status summaries and summary CSV exports."):liveTupad?"TUPAD database summaries, other program demonstrations and recorded ARTA fields.":"Synthetic program summaries, recorded ARTA fields and the authorized LMI viewer foundation."}/>
     <aside aria-label="Reports demonstration notice" className="rounded-lg border border-primary/20 bg-accent p-4 text-sm text-accent-foreground">
-      <p className="font-medium">{tupadOnly?"Verified live TUPAD summaries":liveTupad?"TUPAD database summaries · Other modules are demonstrations":"Synthetic demonstration only · Not an official office report"}</p>
-      <p className="mt-1">{tupadOnly?"TUPAD reports count actual database records, not unique people or verified payments. Other programs and report types are unavailable in this release.":liveTupad?"TUPAD reports count actual database records. Other programs use fixed fictional fixtures. Counts are records, not unique people, verified payments or legal compliance.":"Previews use fixed fictional fixtures, not live records or in-memory edits from other workspaces. Counts describe records with recorded statuses, not unique people, verified payments, placements or legal compliance."}</p>
+      <p className="font-medium">{tupadOnly?(hasSpes?"Verified TUPAD and SPES summaries":"Verified live TUPAD summaries"):liveTupad?"TUPAD database summaries · Other modules are demonstrations":"Synthetic demonstration only · Not an official office report"}</p>
+      <p className="mt-1">{tupadOnly?(hasSpes?"Reports count persisted source records, not unique people or proof of deployment, completion or payment.":"TUPAD reports count actual database records, not unique people or verified payments. Other programs and report types are unavailable in this release."):liveTupad?"TUPAD reports count actual database records. Other programs use fixed fictional fixtures. Counts are records, not unique people, verified payments or legal compliance.":"Previews use fixed fictional fixtures, not live records or in-memory edits from other workspaces. Counts describe records with recorded statuses, not unique people, verified payments, placements or legal compliance."}</p>
       <p className="mt-2">CSV exports contain status-count summaries only. Individual names, contacts, IDs, provenance, financial amounts and ARTA detail rows are excluded. Row-level and financial disclosure, official layouts, report retention and attribution policies require owner approval.</p>
     </aside>
     <form className="space-y-4" onSubmit={event=>{event.preventDefault();void run("preview");}}>

@@ -5,17 +5,18 @@ import type { z } from "zod";
 import type { TupadTransaction } from "../persistence/repository";
 import type { TupadCategory } from "./model";
 import type { tupadListQuery } from "./read-model";
-import { tupadRecords as records, tupadPeople as people, tupadBatches as batches, tupadApplicationDecisions as decisions } from "./schema";
+import * as defaultTables from "./schema";
 
 import { activeTupadRecord } from "./active-record.server";
 
+export function createTupadReadRepository(tx:TupadTransaction, options:{tables?:Pick<typeof defaultTables,"tupadRecords"|"tupadPeople"|"tupadBatches"|"tupadApplicationDecisions">;historicalOnly?:boolean}={}){
+const {tupadRecords:records,tupadPeople:people,tupadBatches:batches,tupadApplicationDecisions:decisions}=options.tables??defaultTables;
 const fullName=sql<string>`concat_ws(' ',${people.firstName},${people.middleName},${people.lastName},${people.extensionName})`;
 const summary={id:records.id,personId:records.personId,tupadId:records.tupadId,fullName,firstName:people.firstName,middleName:people.middleName,lastName:people.lastName,extensionName:people.extensionName,barangay:people.barangay,municipality:people.municipality,year:records.year,batchId:records.batchId,batchLabel:batches.label,category:records.category,applicationDecision:records.applicationDecision,workflowStatus:records.workflowStatus,participationKind:records.participationKind,daysWorked:records.daysWorked,validationDisposition:records.validationDisposition,version:records.version};
 const detail={...summary,firstName:people.firstName,middleName:people.middleName,lastName:people.lastName,extensionName:people.extensionName,sex:people.sex,birthdate:people.birthdate,contact:people.contact,street:people.street,province:people.province,dailyWage:records.dailyWage,totalAmount:records.totalAmount,officialBatchNumber:batches.officialBatchNumber,sourceFile:records.sourceFile,sourceSheet:records.sourceSheet,sourceRow:records.sourceRow};
 /** Same directory projection as managedDirectory, without rewriting source
  * category or inventing decisions for historical PAYROLL/DIDNT WORK/registry. */
-const directoryWhere=(directory:TupadCategory)=>and(activeTupadRecord(records.id),directory==="Beneficiaries"?or(eq(records.category,"Beneficiaries"),eq(records.applicationDecision,"Approved")):and(eq(records.category,"Applicants"),or(isNull(records.applicationDecision),ne(records.applicationDecision,"Approved"))));
-export function createTupadReadRepository(tx:TupadTransaction){
+const directoryWhere=(directory:TupadCategory)=>and(options.historicalOnly?ne(records.participationKind,"MANUAL_ENTRY"):activeTupadRecord(records.id),directory==="Beneficiaries"?or(eq(records.category,"Beneficiaries"),eq(records.applicationDecision,"Approved")):and(eq(records.category,"Applicants"),or(isNull(records.applicationDecision),ne(records.applicationDecision,"Approved"))));
   const joined=()=>tx.select(summary).from(records).innerJoin(people,eq(records.personId,people.id)).innerJoin(batches,and(eq(records.batchId,batches.id),eq(records.year,batches.year)));
   return {
     async listAll(directory: TupadCategory){
