@@ -37,7 +37,7 @@ function SpesForm({record,allowed}:{record?:Row;allowed:boolean}) {
     fields={fields} schema={SPES_LIVE_VALUES} defaultValues={Object.fromEntries(SPES_LIVE_FIELDS.map(field=>[field.name,record?String(record[field.name as keyof Row]??""):field.name==="applicationStatus"?"Applied":field.name==="directory"?"Applicants":""]))}
     open={open} onOpenChange={next=>{if(!running.current&&!draft)setOpen(next);}} feedbackHandled confirmDiscard successMessage={false} closeOnSuccess={false}
     notice={<p className="mb-3 text-sm text-muted-foreground">Only recorded information is saved. Source year, directory and original spreadsheet data are preserved for imported records.</p>}
-    confirmation={<ConfirmationDialog allowed={allowed} hideTrigger open={!!draft} onOpenChange={open=>{if(!open)setDraft(null);}} title={record?"Confirm SPES update":"Confirm SPES applicant"} triggerLabel="Confirm save" confirmLabel="Save record" description="Save the recorded information to the development database? No eligibility, allowance or status transition is inferred." successMessage={false} onConfirm={async()=>{if(draft)await save(draft);}}/>}
+    confirmation={<ConfirmationDialog allowed={allowed} hideTrigger open={!!draft} onOpenChange={open=>{if(!open)setDraft(null);}} title={record?"Confirm SPES update":"Confirm SPES applicant"} triggerLabel="Confirm save" confirmLabel="Save record" description="Save the recorded information to the connected PostgreSQL database? No eligibility, allowance or status transition is inferred." successMessage={false} onConfirm={async()=>{if(draft)await save(draft);}}/>}
     onSave={async values=>{setDraft(values);return {ok:true};}}/>;
 }
 export function LiveSpesWorkspace({page}:{page:SpesDirectoryPage}) {
@@ -47,7 +47,7 @@ export function LiveSpesWorkspace({page}:{page:SpesDirectoryPage}) {
   return <div className="grid min-w-0 gap-5">
     <PageHeader title={`SPES ${page.directory}`} description="Recorded student applications and placements saved in PostgreSQL."/>
     <nav aria-label="SPES directory views" className="flex gap-4">{(["Applicants","Beneficiaries"] as const).map(directory=><Link key={directory} href={`/programs/spes/${directory.toLowerCase()}`} aria-current={directory===page.directory?"page":undefined} className="text-sm text-primary underline underline-offset-4">{directory}</Link>)}</nav>
-    <p className="rounded-xl border bg-accent/50 p-3 text-sm">Development PostgreSQL · {page.total} matching {page.directory.toLowerCase()}. Directory classification follows the confirmed source list; it does not establish deployment or completion.</p>
+    <p className="rounded-xl border bg-accent/50 p-3 text-sm">Supabase PostgreSQL · {page.total} matching {page.directory.toLowerCase()}. Directory classification follows the confirmed source list; it does not establish deployment or completion.</p>
     {page.directory==="Applicants"&&<div><SpesForm allowed={page.capabilities.create}/></div>}
     <form className="flex flex-wrap items-end gap-3" method="get">
       <label className="grid gap-1 text-sm">Search SPES records<input className="h-10 rounded-lg border bg-background px-3" name="search" value={search} onChange={e=>setSearch(e.target.value)} maxLength={240}/></label>
