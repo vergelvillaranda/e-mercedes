@@ -31,7 +31,7 @@ export function TupadCreateForm({onCreated,finalFocus}:{onCreated:(message:strin
       onCreated(session.persistent?"Participant saved to Supabase for Pending Review. Existing filters may hide the record.":"Participant registered as an Applicant for Pending Review in temporary memory only. Existing filters may hide the record.");
     }}/>;
   return <RecordFormDialog allowed={session.capabilities.create} mode="create" presentation="wizard" open={open} onOpenChange={close}
-    triggerLabel="Add Participant" triggerIcon={<Plus aria-hidden="true" className="size-4"/>} contextIcon={<ClipboardList className="size-5"/>}
+    triggerLabel="Add Applicant" triggerIcon={<Plus aria-hidden="true" className="size-4"/>} contextIcon={<ClipboardList className="size-5"/>}
     title="Add Participant" description={session.persistent?"A guided TUPAD entry · use recorded information only.":"A guided TUPAD entry · fictional information only."}
     fields={TUPAD_CREATE_FIELDS} schema={TUPAD_CREATE_FORM_SCHEMA} steps={TUPAD_CREATE_STEPS} defaultValues={tupadCreateDefaults()}
     successMessage={false} closeOnSuccess={false} confirmDiscard finalFocus={finalFocus} confirmation={confirm}

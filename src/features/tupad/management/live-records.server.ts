@@ -17,7 +17,7 @@ import type { TupadCategory } from "./model";
 import { getTupadRuntimeDatabase } from "./runtime.server";
 
 let reader: ReturnType<typeof drizzle<typeof foundation>> | undefined;
-export async function withTupadRead<T>(run: (tx: TupadTransaction) => Promise<T>): Promise<T> {
+async function getTupadReadDatabase() {
   const context = await requireActiveProfile();
   assertProgramAccess(context, "TUPAD", "tupad.view");
   let database;
@@ -30,7 +30,11 @@ export async function withTupadRead<T>(run: (tx: TupadTransaction) => Promise<T>
     }
     database = reader;
   }
-  return database.transaction(run, { accessMode: "read only", isolationLevel: "repeatable read" });
+  return database;
+}
+
+export async function withTupadRead<T>(run: (tx: TupadTransaction) => Promise<T>): Promise<T> {
+  return (await getTupadReadDatabase()).transaction(run, { accessMode: "read only", isolationLevel: "repeatable read" });
 }
 
 export { managedRecordFromHostedRow } from "./hosted-model";

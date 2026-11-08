@@ -87,16 +87,18 @@ test("context exposes minimized identity, not tokens or provider metadata", () =
   assert.equal(JSON.stringify(current).includes("password"), false);
 });
 test("all navigation routes use canonical rules; every program has a scope", () => {
-  assert.equal(navigationItems.length, Object.keys(protectedRoutes).length);
+  // Historical and SPES leaf directories are guarded routes, not sidebar items.
+  assert.equal(navigationItems.length + 3, Object.keys(protectedRoutes).length);
   for (const item of navigationItems) {
     assert.equal(item.requiredPermission, protectedRoutes[item.href]?.permission);
     assert.ok(PERMISSION_KEYS.includes(protectedRoutes[item.href].permission));
   }
   const scopes=Object.values(protectedRoutes).flatMap((rule) => rule.program ? [rule.program] : []);
   assert.deepEqual([...new Set(scopes)].sort(), [...PROGRAM_KEYS].sort());
-  assert.equal(scopes.filter(program=>program==="TUPAD").length,3);
-  for(const program of PROGRAM_KEYS)assert.equal(scopes.filter(scope=>scope===program).length,program==="TUPAD"?3:1);
+  for(const program of PROGRAM_KEYS)assert.equal(scopes.filter(scope=>scope===program).length,program==="TUPAD"?4:program==="SPES"?3:1);
   for(const destination of ["beneficiaries","applicants"])assert.deepEqual(protectedRoutes[`/programs/tupad/${destination}`],{permission:"tupad.view",program:"TUPAD"});
+  for(const destination of ["beneficiaries","applicants"])assert.deepEqual(protectedRoutes[`/programs/spes/${destination}`],{permission:"spes.view",program:"SPES"});
+  assert.deepEqual(protectedRoutes["/programs/tupad/historical"],{permission:"tupad.view",program:"TUPAD"});
 });
 test("every protected page retains its leaf authorization boundary", () => {
   const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -129,16 +131,21 @@ test("every protected page retains its leaf authorization boundary", () => {
       assert.ok(source.indexOf("await requirePageAccess") < source.indexOf("return <CalendarWorkspace"));
     } else if (page === "src/app/(workspace)/programs/tupad/page.tsx") {
       assert.match(source, /await requirePageAccess\("\/programs\/tupad"\)/);
-      assert.match(source,/redirect\("\/programs\/tupad\/beneficiaries"\)/);
-      assert.ok(source.indexOf("await requirePageAccess") < source.indexOf('redirect("/programs/tupad/beneficiaries")'));
+      assert.ok(source.includes('"/programs/tupad/beneficiaries"'));
+      assert.ok(source.indexOf("await requirePageAccess") < source.indexOf('redirect('));
       assert.doesNotMatch(source,/return <TupadWorkspace|TUPAD_DEMO_RECORDS/);
     } else if (/\/programs\/tupad\/(beneficiaries|applicants)\/page.tsx$/.test(page)) {
       const destination=page.includes("/beneficiaries/")?"beneficiaries":"applicants";
       assert.ok(source.includes(`await requirePageAccess("/programs/tupad/${destination}")`));
       assert.ok(source.indexOf("await requirePageAccess")<source.indexOf("return <TupadManagementWorkspace"));
+    } else if (page === "src/app/(workspace)/programs/tupad/historical/page.tsx") {
+      assert.match(source,/await requirePageAccess\("\/programs\/tupad\/historical"\)/);
+    } else if (/\/programs\/spes\/(beneficiaries|applicants)\/page.tsx$/.test(page)) {
+      assert.match(source,/loadSpesDirectory\("(?:Applicants|Beneficiaries)"/);
+      assert.ok(readFileSync("src/features/spes/persistence/live.server.ts","utf8").includes('await requirePageAccess(`/programs/spes/${directory.toLowerCase()}`)'));
     } else if (page === "src/app/(workspace)/programs/spes/page.tsx") {
       assert.match(source, /await requirePageAccess\("\/programs\/spes"\)/);
-      assert.ok(source.indexOf("await requirePageAccess") < source.indexOf("return <SpesWorkspace"));
+      assert.ok(source.indexOf("await requirePageAccess") < source.indexOf('redirect('));
     } else if (page === "src/app/(workspace)/programs/livelihood/page.tsx") {
       assert.match(source, /await requirePageAccess\("\/programs\/livelihood"\)/);
       assert.ok(source.indexOf("await requirePageAccess") < source.indexOf("return <LivelihoodWorkspace"));

@@ -21,6 +21,7 @@ export function Topbar({
   tupadOnly = false,
   notifications = [], notificationsLive = false,
   notificationReference = "2026-10-17T00:00:00Z",
+  notificationContent,
 }: {
   pathname: string;
   mobileTrigger: ReactNode;
@@ -29,6 +30,7 @@ export function Topbar({
   tupadOnly?: boolean;
   notifications?: readonly ActivityNotification[]; notificationsLive?: boolean;
   notificationReference?: string;
+  notificationContent?:ReactNode;
 }) {
   const searchLink = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -77,7 +79,7 @@ export function Topbar({
               Ctrl / ⌘ K
             </kbd>
         </Link>}
-        {(!tupadOnly||notificationsLive||notifications.some(item=>item.source==="database"))&&<NotificationCenter live={notificationsLive} entries={notifications} reference={notificationReference} allowedHrefs={allowedHrefs} />}
+        {notificationContent??((!tupadOnly||notificationsLive||notifications.some(item=>item.source==="database"))&&<NotificationCenter live={notificationsLive} entries={notifications} reference={notificationReference} allowedHrefs={allowedHrefs} />)}
         <UserMenu profileAvailable={!tupadOnly} user={user} settingsAvailable={allowedHrefs.includes("/administration/settings")} />
       </div>
     </header>

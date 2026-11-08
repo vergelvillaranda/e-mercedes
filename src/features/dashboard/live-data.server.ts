@@ -21,14 +21,16 @@ export async function getProductionDashboardSnapshot(context:AuthorizationContex
     snapshot.trends=unavailable;snapshot.categories=unavailable;snapshot.activity=unavailable;snapshot.calendar=unavailable;
     snapshot.lmi={allowed:false,state:"unavailable"};
   }
+  const [spesResult,tupadResult]=await Promise.allSettled([isSpesStagingEnabled()&&canPerformProgramOperation(context,"SPES","spes.view")?loadSpesCounts():Promise.resolve([]),canPerformProgramOperation(context,"TUPAD","tupad.view")?readCounts():Promise.resolve([])]);
   if(isSpesStagingEnabled()&&canPerformProgramOperation(context,"SPES","spes.view")){
-    try{const rows=await loadSpesCounts();snapshot.core=[...snapshot.core,...(["Applicants","Beneficiaries"] as const).map(directory=>({key:`spes-${directory.toLowerCase()}`,label:`SPES ${directory} records · All source years`,unit:"count" as const,data:{state:"available" as const,source:"verified" as const,value:rows.filter(r=>r.directory===directory).reduce((n,r)=>n+r.count,0)}}))];}
+    try{if(spesResult.status==="rejected")throw spesResult.reason;const rows=spesResult.value;snapshot.core=[...snapshot.core,...(["Applicants","Beneficiaries"] as const).map(directory=>({key:`spes-${directory.toLowerCase()}`,label:`SPES ${directory} records · All source years`,unit:"count" as const,data:{state:"available" as const,source:"verified" as const,value:rows.filter(r=>r.directory===directory).reduce((n,r)=>n+r.count,0)}}))];}
     catch{snapshot.core=[...snapshot.core,{key:"spes",label:"SPES records",unit:"count",data:{state:"unavailable",reason:"SPES database unavailable. No sample counts substituted."}}];}
   }
   if(!canPerformProgramOperation(context,"TUPAD","tupad.view"))return snapshot;
   let tupad:Statistic[];
   try {
-    const counts=summarizeTupadCounts(await readCounts());
+    if(tupadResult.status==="rejected")throw tupadResult.reason;
+    const counts=summarizeTupadCounts(tupadResult.value);
     tupad=(["Beneficiaries","Applicants"] as const).map(category=>({key:`tupad-${category.toLowerCase()}`,label:`TUPAD ${category} · All program years`,unit:"count",data:{state:"available",source:"verified",value:counts[category==="Beneficiaries"?"beneficiaries":"applicants"]}}));
   }catch{tupad=[{key:"tupad",label:"TUPAD records",unit:"count",data:{state:"unavailable",reason:"The TUPAD database could not be reached. No sample counts are substituted."}}];}
   snapshot.core=[...snapshot.core.filter(statistic=>statistic.key!=="tupad"),...tupad];

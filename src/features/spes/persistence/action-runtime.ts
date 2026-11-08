@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Database } from "@/db/connection";
 import { SpesPersistenceError } from "./errors";
 import { isSpesStagingEnabled } from "@/config/release";
@@ -10,7 +11,7 @@ import {spesApplications} from "./schema";
 import {applicationNamespace} from "@/db/namespace";
 
 /** Explicitly enabled, schema-checked restricted connection; never an owner fallback. */
-export async function getSpesActionDatabase(): Promise<Database> {
+export const getSpesActionDatabase = cache(async (): Promise<Database> => {
   if (!isSpesStagingEnabled()) throw new SpesPersistenceError("unavailable");
   const db = await getTupadRuntimeDatabase();
   await db.execute(sql`SELECT ${sql.join([...Object.values(spesReadProjection),spesApplications.isTest],sql`, `)} FROM ${applicationTable("spes_applications")} LIMIT 0`);
@@ -22,4 +23,4 @@ export async function getSpesActionDatabase(): Promise<Database> {
     has_column_privilege(current_user,${applicationNamespace+'.spes_applications'},'student_name','INSERT') AND has_column_privilege(current_user,${applicationNamespace+'.spes_applications'},'application_status','UPDATE') AS writer`);
   if(state.guards!==4||!state.sourceUnique||!state.statusNullable||state.directDelete||!state.writer)throw new SpesPersistenceError("unavailable");
   return db;
-}
+});

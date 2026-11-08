@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import {and,eq,ilike,sql} from "drizzle-orm";
 import {requireActiveProfile} from "@/lib/auth/server";
 import {assertProgramAccess,canPerformProgramOperation} from "@/lib/auth/policy";
@@ -11,13 +12,14 @@ import {SEARCH_MODULES} from "@/features/search/model";
 import {applicationTable} from "@/db/namespace-sql";
 import {LIVE_NOTIFICATION_PAYLOAD} from "@/features/notifications/model";
 
-export async function withSpesRead<T>(run:(tx:SpesTransaction)=>Promise<T>) {
+async function getSpesReadDatabase() {
  const context=await requireActiveProfile();assertProgramAccess(context,"SPES","spes.view");
- return (await getSpesActionDatabase()).transaction(run,{accessMode:"read only",isolationLevel:"repeatable read"});
+ return getSpesActionDatabase();
 }
-export async function loadSpesCounts() {
- return withSpesRead(tx=>tx.select({directory:records.directory,status:records.applicationStatus,year:records.programYear,count:sql<number>`count(*)::int`}).from(records).where(eq(records.isTest,false)).groupBy(records.directory,records.applicationStatus,records.programYear));
+export async function withSpesRead<T>(run:(tx:SpesTransaction)=>Promise<T>) {
+ return (await getSpesReadDatabase()).transaction(run,{accessMode:"read only",isolationLevel:"repeatable read"});
 }
+export const loadSpesCounts = cache(async () => withSpesRead(tx=>tx.select({directory:records.directory,status:records.applicationStatus,year:records.programYear,count:sql<number>`count(*)::int`}).from(records).where(eq(records.isTest,false)).groupBy(records.directory,records.applicationStatus,records.programYear)));
 export const spesSearchProvider:SearchProvider={module:SEARCH_MODULES.find(m=>m.program==="SPES")!,async search(context,query,{offset,limit}){
  assertProgramAccess(context,"SPES","spes.view");
  const pattern=`%${query.replace(/[\\%_]/g,"\\$&")}%`;
@@ -36,6 +38,7 @@ export async function getSpesNotifications(context:AuthorizationContext) {
   return Array.from(rows).map(r=>LIVE_NOTIFICATION_PAYLOAD.parse({...r,module:"SPES",source:"database",occurredAt:new Date(r.occurredAt).toISOString()}));
  });
 }
+
 export async function markSpesNotificationReads(tx:SpesTransaction,context:AuthorizationContext,ids:readonly string[]) {
  assertProgramAccess(context,"SPES","spes.view");if(!ids.length)return;
  await tx.execute(sql`INSERT INTO ${applicationTable("spes_notification_reads")}(user_id,event_id) SELECT ${context.user.id}::uuid,id FROM ${applicationTable("spes_activity_events")} WHERE id IN(${sql.join(ids.map(id=>sql`${id}::uuid`),sql`,`)}) ON CONFLICT DO NOTHING`);

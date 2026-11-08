@@ -8,16 +8,14 @@ export function createDatabaseConnection(
   purpose: "runtime" | "administration",
 ) {
   const configuration = readDatabaseEnvironment(process.env, purpose);
-  // max_pipeline is supported by installed Postgres.js but absent in its types.
-  const options: postgres.Options<Record<string, postgres.PostgresType>> & {
-    max_pipeline: number;
-  } = {
+  // Keep Postgres.js's supported pipeline behavior: capping it at one can
+  // skip its BEGIN reservation callback when another query is in flight.
+  const options: postgres.Options<Record<string, postgres.PostgresType>> = {
     ssl: configuration.ssl,
     max: 1,
-    max_pipeline: 1,
     prepare: false,
     fetch_types: false,
-    idle_timeout: 20,
+    idle_timeout: 60,
     connect_timeout: 10,
     max_lifetime: 60 * 30,
     onnotice: () => {},

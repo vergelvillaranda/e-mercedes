@@ -49,8 +49,11 @@ export function SidebarNavigation({
       const active = item.href === activeHref || (item.href === "/programs/tupad" && pathname.startsWith("/programs/tupad/"));
       if(item.children?.length && item.href!=="/programs/tupad")return <NavigationBranch key={item.href} item={item} active={pathname===item.href||pathname.startsWith(item.href+"/")} collapsed={collapsed}>{renderItems(item.children)}</NavigationBranch>;
       const tooltipId = "sidebar-tip-" + item.href.replace(/[^a-z0-9]/gi, "-");
+      // These roots only authorize then redirect; go directly to the same
+      // authorized leaf to avoid a second server/authentication round trip.
+      const leaf=item.href==="/programs/spes"?"/programs/spes/beneficiaries":item.href==="/programs/tupad"?(allowedHrefs.includes("/programs/tupad/historical")?"/programs/tupad/historical":"/programs/tupad/beneficiaries"):item.href;
       const link = <Link
-            href={item.href}
+            href={allowedHrefs.includes(leaf)?leaf:item.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             aria-describedby={collapsed ? tooltipId : undefined}
