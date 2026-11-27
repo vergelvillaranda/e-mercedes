@@ -1,7 +1,7 @@
-import { RecordsLoading } from "@/components/records/records-loading";
+import { WorkspaceLoading } from "@/components/layout/workspace-loading";
 
-// Wraps nested layouts as well as pages. Private server guards still complete
-// before any destination content or capabilities are returned.
+// Public route structure can stream while nested layouts and pages validate access.
+// Records and capabilities are still returned only after their server guards.
 export default function Loading() {
-  return <RecordsLoading label="Opening workspace" />;
+  return <WorkspaceLoading />;
 }

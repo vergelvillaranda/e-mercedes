@@ -823,3 +823,5 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .login-panel { background-color: var(--card); background-image: none; backdrop-filter: none; }
 }
+
+.sidebar-link:has([data-navigation-pending=true]):not([aria-current="page"]) { box-shadow: inset 0 0 0 1px var(--sidebar-border); }

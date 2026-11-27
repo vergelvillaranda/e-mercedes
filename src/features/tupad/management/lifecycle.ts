@@ -11,7 +11,7 @@ export function tupadLifecycleEnabled(environment:Record<string,string|undefined
     (environment.VERCEL_ENV!=="production"||namespace==="app");
 }
 export function canManageTupadTrash(context: AuthorizationContext, action: "archive" | "restore") {
-  return ["ADMIN", "SUPER_ADMIN"].includes(context.role.key) &&
+  return (action==="archive"?context.role.key==="SUPER_ADMIN":["ADMIN", "SUPER_ADMIN"].includes(context.role.key)) &&
     canPerformProgramOperation(context, "TUPAD", "tupad.view") &&
     canPerformProgramOperation(context, "TUPAD", `tupad.${action}`);
 }

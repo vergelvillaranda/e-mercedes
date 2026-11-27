@@ -1,5 +1,4 @@
 "use server";
-import { tupadLifecycleEnabled } from "./lifecycle";
 import { createTupadLifecycleService } from "./lifecycle.server";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/server";
@@ -9,13 +8,16 @@ import { createManagedTupadService } from "./service";
 import { getTupadRuntimeDatabase } from "./runtime.server";
 import { loadTupadDetail } from "./live-records.server";
 
+function refreshTupadLifecycle() {
+  for (const path of ["/programs/tupad/beneficiaries", "/programs/tupad/applicants", "/dashboard", "/search", "/reports"]) revalidatePath(path);
+}
+
 async function mutate(mode: "create" | "update" | "decide", input: unknown) {
   try {
     await requireTupadActionOrigin();
     const user = await requireUser();
     const result = await createManagedTupadService({ db: await getTupadRuntimeDatabase(), getVerifiedUser: async () => user })[mode](input);
-    if (result.ok) for (const path of ["/programs/tupad/beneficiaries", "/programs/tupad/applicants", "/dashboard", "/search", "/reports"]) revalidatePath(path);
-    if (result.ok && tupadLifecycleEnabled()) revalidatePath("/", "layout");
+    if (result.ok) refreshTupadLifecycle();
     return result;
   } catch (error) { return { ok: false as const, error: sanitizeTupadFailure(error) }; }
 }
@@ -32,7 +34,7 @@ async function trashAction(action: "archive" | "restore", input: unknown) {
     await requireTupadActionOrigin();
     const user = await requireUser();
     const result = await createTupadLifecycleService(await getTupadRuntimeDatabase(), async () => user)(action, input);
-    if (result.ok) revalidatePath("/", "layout");
+    if (result.ok) refreshTupadLifecycle();
     return result;
   } catch (error) { return { ok: false as const, error: sanitizeTupadFailure(error) }; }
 }

@@ -1,0 +1,23 @@
+/* Scoped to TUPAD/SPES opt-in surfaces. Job Fairs and shared modal tokens stay intact. */
+.program-dropdown-panel{max-width:calc(100vw - 24px);max-height:min(22rem,var(--available-height));border-color:var(--border);border-radius:16px;background-color:var(--popover);color:var(--popover-foreground);box-shadow:0 16px 40px -12px color-mix(in oklab,var(--foreground) 22%,transparent);transform-origin:var(--transform-origin);animation-duration:160ms;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+.program-dropdown-panel [data-slot=select-item],.program-dropdown-panel [data-slot=dropdown-menu-item]{min-height:36px;gap:8px;border-radius:9px;padding:8px 30px 8px 10px;font-size:12px;line-height:1.5;transition:background-color 120ms ease,color 120ms ease}
+.program-dropdown-panel [data-slot=select-item-text],.program-dropdown-panel [data-slot=select-item] span{white-space:normal;overflow-wrap:anywhere}
+.program-dropdown-panel [data-slot=select-item]:is([data-highlighted],[data-selected]),.program-dropdown-panel [data-slot=dropdown-menu-item][data-highlighted]{background:color-mix(in oklab,var(--primary) 10%,var(--popover));color:var(--primary)}
+.program-dropdown-panel [data-slot=select-item][data-selected]{font-weight:600}
+.program-dropdown-panel :is(button,[role=option],[role=menuitem]):focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.program-polished-select{width:100%;min-width:0;min-height:42px;border-radius:11px;background:var(--background);border-color:var(--border);color:var(--foreground)}
+:is(.program-polished-select,.program-management .program-select-trigger) [data-slot=select-value]{min-width:0;overflow:hidden;text-overflow:ellipsis}
+:is(.program-polished-select,.program-management .program-select-trigger)>svg{transition:transform 160ms cubic-bezier(.2,.8,.2,1)}
+:is(.program-polished-select,.program-management .program-select-trigger)[data-popup-open]>svg{transform:rotate(180deg)}
+.program-action-heading{padding:5px 8px 8px;font-size:10px;font-weight:650;color:var(--muted-foreground);letter-spacing:.05em}
+.program-action-popover>button,.program-action-popover [data-slot=dialog-trigger]{min-height:36px;border-radius:9px;padding:8px;font-size:12px;text-decoration:none}
+.program-action-popover svg{width:15px;height:15px;flex-shrink:0}
+.program-action-popover>button.text-destructive{margin-top:4px;border-top:1px solid var(--border);border-radius:0 0 9px 9px;padding-top:12px}
+@media(max-width:640px){.program-polished-select{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.program-dropdown-panel,.program-dropdown-panel *, .program-polished-select>svg,.program-management .program-select-trigger>svg{animation:none!important;transition:none!important}}
+
+/* Native selects previously supplied these toolbar dimensions. Keep the same grid sizing. */
+.program-management .program-select-trigger{width:100%;max-width:100%;min-width:0;height:44px;padding:0 12px;border-radius:14px;border-color:var(--border);background:var(--background);font-size:12px;font-weight:550}
+.program-management .program-secondary-toolbar details[open]{flex-basis:100%;min-width:0}
+.program-management .program-advanced,.program-management .program-advanced .program-filter{max-width:100%}
+@media(max-width:640px){.program-management .program-select-trigger{font-size:16px}}

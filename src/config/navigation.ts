@@ -65,8 +65,10 @@ export const navigationGroups: readonly NavigationGroup[] = [
   {
     label: "Programs",
     items: [
+      {label:"Child Labor",href:"/programs/child-labor",icon:Users,description:"Restricted child protection records.",requiredPermission:"dashboard.view"},
+      {label:"Job Fairs",href:"/programs/job-fairs",icon:Handshake,description:"Historical Job Fair applicant entries.",requiredPermission:"job_fairs.view"},
       {
-        label: "TUPAD Management",
+        label: "TUPAD",
         href: "/programs/tupad",
         icon: ClipboardList,
         description: "TUPAD applicant and beneficiary records.",

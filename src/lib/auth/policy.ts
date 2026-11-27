@@ -1,7 +1,7 @@
 import { PERMISSION_KEYS, PROGRAM_KEYS, SYSTEM_ROLES, type PermissionKey, type ProgramKey } from "@/db/catalog";
 import type { Profile, Role } from "@/db/types";
 import type { AuthorizationContext } from "./types";
-import { isReleasePermissionEnabled, isTupadOnlyRelease, isSpesStagingEnabled } from "@/config/release";
+import { isReleasePermissionEnabled, isTupadOnlyRelease, isSpesStagingEnabled, isJobFairsEnabled } from "@/config/release";
 
 export class AccessError extends Error {
   constructor(public readonly reason: "unauthenticated" | "missing_profile" | "disabled" | "forbidden" | "unavailable") {
@@ -20,7 +20,7 @@ export function resolveContext(userId: string, profile: Pick<Profile,"id"|"fullN
     role: { id: role.id, name: role.name, key: role.key as AuthorizationContext["role"]["key"] },
     // Grants are loaded from the database, never reconstructed from seed defaults.
     permissions: [...new Set(permissions)].filter((key): key is PermissionKey => PERMISSION_KEYS.includes(key as PermissionKey) && isReleasePermissionEnabled(key as PermissionKey)),
-    programs: [...new Set(programs)].filter((key): key is ProgramKey => PROGRAM_KEYS.includes(key as ProgramKey) && (!isTupadOnlyRelease() || key === "TUPAD" || (key === "SPES" && isSpesStagingEnabled()))),
+    programs: [...new Set(programs)].filter((key): key is ProgramKey => PROGRAM_KEYS.includes(key as ProgramKey) && (!isTupadOnlyRelease() || key === "TUPAD" || (key === "JOB_FAIRS" && isJobFairsEnabled()) || (key === "SPES" && isSpesStagingEnabled()))),
   };
 }
 export function hasPermission(context: AuthorizationContext, permission: PermissionKey) {

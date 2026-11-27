@@ -1,3 +1,5 @@
+import {assertOfwAccess} from '@/features/ofw-registry/service.server';
+import {assertChildLaborAccess} from "@/features/child-labor/service.server";
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
@@ -53,7 +55,9 @@ export async function requirePageAccess(href?: string) {
       if (!isReleaseRouteEnabled(href)) throw new AccessError("forbidden");
       const rule = protectedRoutes[href];
       if (!rule) throw new AccessError("forbidden");
-      if (rule.program) assertProgramAccess(context, rule.program, rule.permission);
+      if(href==="/programs/child-labor")await assertChildLaborAccess(context);
+      else if(href==='/programs/ofw')await assertOfwAccess(context);
+      else if (rule.program) assertProgramAccess(context, rule.program, rule.permission);
       else assertPermission(context, rule.permission);
     }
   } catch (error) {

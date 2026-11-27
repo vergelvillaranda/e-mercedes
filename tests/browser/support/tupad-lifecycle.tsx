@@ -25,7 +25,7 @@ export function TupadLifecycleFixture(){
  const expiresAt=new Date(Date.parse(reference)+(params.has('expired')?-1:72)*3600000).toISOString();
  return <TupadManagementContext.Provider value={session}><main>
   <h1>Synthetic TUPAD lifecycle fixture</h1><p data-testid="requests">{requests}</p>
-  {!deleted?<><p>Active synthetic applicant</p><DeleteApplicantButton id={record.id} version={1} onDeleted={()=>{}}/>
+  {!deleted?<><p>Active synthetic applicant</p><DeleteApplicantButton name="Fictional applicant" id={record.id} version={1} onDeleted={()=>{}}/>
    {allowed&&(['approve','not_approve','reopen'] as const).map(action=><Button key={action} onClick={()=>setDecision(action)}>{action}</Button>)}
   </>:<RecentlyDeletedApplicants data={{rows:[{id:record.id,name:'Synthetic Applicant',version:2,deletedAt:reference,expiresAt,deletedBy:'Synthetic administrator'}],total:1,page:1,pageSize:20,reference}}/>}
   {decision&&<TupadDecisionDialog record={{...record,applicationDecision:decision==='reopen'?'Approved':'Pending Review'}} action={decision} onClose={()=>setDecision(null)} onCompleted={()=>{}} finalFocus={()=>null}/>}

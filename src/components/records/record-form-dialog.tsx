@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {RecordModalHeading,RecordModalNotice,useRecordModalScope} from "./record-modal";
+import { Fragment, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogHeader } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogHeader, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import type { FeedbackContext } from "@/lib/action-feedback";
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import type { RecordFormStep } from "@/lib/records/form-flow";
@@ -45,6 +46,8 @@ const RecordForm = dynamic(() => import("./record-form-fields"), {
  * No TUPAD requiredness or write rules are invented by this shared structure.
  */
 export function RecordFormDialog(props: RecordFormProps) {
+  const programModal=useRecordModalScope();
+  const DiscardHeader=programModal?AlertDialogHeader:Fragment,DiscardFooter=programModal?AlertDialogFooter:Fragment;
   const [internalOpen, setInternalOpen] = useState(false);
   const open = props.open ?? internalOpen;
   const [pending, setPending] = useState(false);
@@ -67,17 +70,17 @@ export function RecordFormDialog(props: RecordFormProps) {
   return <>
     <Root open={open} onOpenChange={requestOpen}>
       {!props.hideTrigger && <Trigger render={<Button type="button" variant={props.mode === "edit" ? "outline" : "default"} />}>{props.triggerIcon}{props.triggerLabel}</Trigger>}
-      <Content initialFocus={wizard?title:undefined} className={wizard?"tupad-create-drawer !w-full !max-w-[760px] gap-0 overflow-hidden p-0":`max-h-[90dvh] overflow-y-auto rounded-lg ${props.fields.some(field => field.section) ? "sm:max-w-2xl" : "sm:max-w-lg"} ${props.presentation === "comfortable" ? "tupad-entry-form" : ""}`} showCloseButton={!pending} finalFocus={props.finalFocus}>
-        <Header className={wizard?"record-wizard-header shrink-0":""}><div className={wizard?"flex items-start gap-3":""}>{wizard&&<span aria-hidden="true" className="record-wizard-icon">{props.contextIcon??props.triggerIcon}</span>}<div className="min-w-0"><Title ref={title} tabIndex={wizard?-1:undefined}>{props.title}</Title><Description>{props.description}</Description></div></div></Header>
-        {!wizard&&props.notice}
+      <Content data-record-form={wizard?"wizard":"form"} data-record-intent={props.mode} initialFocus={wizard?title:undefined} className={wizard?`tupad-create-drawer ${programModal?"":"!w-full !max-w-[760px]"} gap-0 overflow-hidden p-0`:`max-h-[90dvh] overflow-y-auto rounded-lg ${props.fields.some(field => field.section) ? "sm:max-w-2xl" : "sm:max-w-lg"} ${props.presentation === "comfortable" ? "tupad-entry-form" : ""}`} showCloseButton={!pending} finalFocus={props.finalFocus}>
+        <Header className={wizard?"record-wizard-header shrink-0":""}>{wizard?<div className="flex items-start gap-3"><span aria-hidden="true" className="record-wizard-icon">{props.contextIcon??props.triggerIcon}</span><div className="min-w-0"><Title ref={title} tabIndex={-1}>{props.title}</Title><Description>{props.description}</Description></div></div>:programModal?<RecordModalHeading intent={props.mode}><Title ref={title}>{props.title}</Title><Description>{props.description}</Description></RecordModalHeading>:<div className=""><div className="min-w-0"><Title ref={title}>{props.title}</Title><Description>{props.description}</Description></div></div>}</Header>
+        {!wizard&&<RecordModalNotice>{props.notice}</RecordModalNotice>}
         {open && <RecordForm {...props} onDirty={value => { dirty.current = value; }} onPending={setPending} onSaved={() => { if(props.closeOnSuccess!==false){dirty.current = false; setOpen(false); setSaved(true);} }} onCancel={() => requestOpen(false)} />}
         {props.confirmation}
         <AlertDialog open={discard} onOpenChange={setDiscard}>
-          <AlertDialogContent initialFocus={keepEditing}>
+          <AlertDialogContent data-record-intent="caution" initialFocus={keepEditing}><DiscardHeader><RecordModalHeading intent="caution">
             <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-            <AlertDialogDescription>Your temporary edits will be lost. Nothing has been saved to a database.</AlertDialogDescription>
+            <AlertDialogDescription>Your temporary edits will be lost. Nothing has been saved to a database.</AlertDialogDescription></RecordModalHeading></DiscardHeader><DiscardFooter>
             <Button ref={keepEditing} type="button" variant="outline" onClick={() => setDiscard(false)}>Keep editing</Button>
-            <Button type="button" onClick={() => { dirty.current = false; setDiscard(false); setOpen(false); }}>Discard changes</Button>
+            <Button data-record-confirm type="button" onClick={() => { dirty.current = false; setDiscard(false); setOpen(false); }}>Discard changes</Button></DiscardFooter>
           </AlertDialogContent>
         </AlertDialog>
       </Content>

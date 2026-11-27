@@ -1,10 +1,10 @@
 import "server-only";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/connection";
-import { auditLogs, permissions, profiles, rolePermissions, roles, userProgramAssignments } from "@/db/schema";
+import { auditLogs } from "@/db/schema";
 import type { AuthenticatedUser } from "@/lib/auth/types";
-import { assertProgramAccess, resolveContext } from "@/lib/auth/policy";
+import { assertProgramAccess } from "@/lib/auth/policy";
+import { readAuthorizationSnapshot } from "@/lib/auth/repository";
 import type { PermissionKey } from "@/db/catalog";
 import { createSpesRepository, type SpesTransaction } from "./repository";
 import { applicationValues, createApplicationSchema, updateApplicationSchema, listSchema } from "./validation";
@@ -21,12 +21,7 @@ export function createSpesPersistenceService(dependencies: { db: Database; getVe
       const data = await dependencies.db.transaction(async tx => {
         // Recheck ACTIVE/profile/actual grants and assignments in the write
         // transaction; SHARE lock prevents profile-disable/reassignment races.
-        const [profile] = await tx.select().from(profiles).where(eq(profiles.id, user.id)).for("share");
-        const [role] = profile ? await tx.select().from(roles).where(eq(roles.id, profile.roleId)) : [];
-        const grants = role ? await tx.select({ key: permissions.key }).from(rolePermissions)
-          .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id)).where(eq(rolePermissions.roleId, role.id)) : [];
-        const programs = await tx.select({ key: userProgramAssignments.programKey }).from(userProgramAssignments).where(eq(userProgramAssignments.userId, user.id));
-        const context = resolveContext(user.id, profile ?? null, role ?? null, grants.map(grant => grant.key), programs.map(program => program.key));
+        const context=await readAuthorizationSnapshot(tx,user.id,true);
         assertProgramAccess(context, "SPES", "spes.view");
         assertProgramAccess(context, "SPES", operation);
         return run(tx, user.id);
@@ -54,7 +49,7 @@ export function createSpesPersistenceService(dependencies: { db: Database; getVe
       const data = parse(updateApplicationSchema, input), repository = createSpesRepository(tx);
       const existing=await repository.get(data.id);
       if (!existing) throw new SpesPersistenceError("not_found");
-      if(existing.sourceSha256&&(existing.directory!==data.values.directory||String(existing.programYear??"")!==data.values.programYear))throw new SpesPersistenceError("validation");
+      if(existing.directory!==data.values.directory||(existing.sourceSha256&&String(existing.programYear??"")!==data.values.programYear))throw new SpesPersistenceError("validation");
       const record = await repository.update(data.id, data.expectedVersion, { ...applicationValues(data.values), updatedBy: actor });
       if (!record) throw new SpesPersistenceError("conflict");
       await audit(tx, actor, "UPDATE", record.id, record.version);

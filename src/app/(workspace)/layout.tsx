@@ -1,3 +1,7 @@
+import {ofwAccessScope} from '@/features/ofw-registry/service.server';
+import {childLaborAccessScope} from "@/features/child-labor/service.server";
+import {privateCacheScope} from "@/lib/auth/cache-scope.server";
+import {PrivateRouteCache} from "@/components/layout/private-route-cache";
 import { Suspense, type ReactNode } from "react";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,12 +19,15 @@ import { getTupadNotifications } from "@/features/notifications/live.server";
 export const dynamic = "force-dynamic";
 export default async function WorkspaceLayout({ children }: { children: ReactNode }) {
   const context = await requirePageAccess();
+  const ofwAllowed=Boolean(await ofwAccessScope(context));
+  const childLaborAllowed=Boolean(await childLaborAccessScope(context));
   const allowedHrefs = Object.entries(protectedRoutes).filter(([href, rule]) =>
-    isReleaseRouteEnabled(href) && (rule.program ? canPerformProgramOperation(context, rule.program, rule.permission) : hasPermission(context, rule.permission))
+    isReleaseRouteEnabled(href) && (href==='/programs/ofw' ? ofwAllowed : href==="/programs/child-labor" ? childLaborAllowed : rule.program ? canPerformProgramOperation(context, rule.program, rule.permission) : hasPermission(context, rule.permission))
   ).map(([href]) => href);
   const reference = new Date().toISOString();
+  const cacheScope=await privateCacheScope(context);
   return <AppShell tupadOnly={isTupadOnlyRelease()} user={{ fullName: context.profile.fullName, username: context.profile.username, roleName: context.role.name }} allowedHrefs={allowedHrefs}
-    notificationContent={<Suspense fallback={<Button variant="ghost" size="icon" disabled aria-label="Loading notifications"><Bell aria-hidden="true" className="size-[18px]"/></Button>}><WorkspaceNotifications context={context} allowedHrefs={allowedHrefs} reference={reference}/></Suspense>}>{children}</AppShell>;
+    notificationContent={<Suspense fallback={<Button variant="ghost" size="icon" disabled aria-label="Loading notifications"><Bell aria-hidden="true" className="size-[18px]"/></Button>}><WorkspaceNotifications context={context} allowedHrefs={allowedHrefs} reference={reference}/></Suspense>}><PrivateRouteCache key={cacheScope} scope={cacheScope}>{children}</PrivateRouteCache></AppShell>;
 }
 
 async function WorkspaceNotifications({context,allowedHrefs,reference}:{context:AuthorizationContext;allowedHrefs:string[];reference:string}){

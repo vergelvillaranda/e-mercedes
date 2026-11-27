@@ -1,10 +1,12 @@
 "use client";
+import {useRecordModalScope} from "./record-modal";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {ProgramSelect} from "./program-select";
 import { FormField } from "@/components/forms/form-field";
 import { MotionSurface } from "@/components/motion/surface";
 import { Check, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
@@ -16,6 +18,7 @@ export default function RecordForm({ schema, fields, defaultValues, onSave, sens
   onPending, onSaved, onCancel, onDirty, confirmDiscard, submitLabel, feedback, feedbackHandled, presentation,
   steps, renderReview, stepNotice, notice,
 }: RecordFormProps & { onPending: (pending: boolean) => void; onSaved: () => void; onCancel: () => void; onDirty: (dirty: boolean) => void }) {
+  const recordModal=useRecordModalScope();
   const wizard=presentation==="wizard";
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -23,7 +26,7 @@ export default function RecordForm({ schema, fields, defaultValues, onSave, sens
     // focus to its first field only while focus still belongs to this dialog.
     const form = formRef.current;
     if (!wizard && form?.closest('[role="dialog"]')?.contains(document.activeElement)) {
-      form.querySelector<HTMLElement>("input, select, textarea")?.focus();
+      form.querySelector<HTMLElement>("input, select, textarea, [role=combobox]")?.focus();
     }
   }, [wizard]);
   const { register, handleSubmit, trigger, control, getValues, setValue, setFocus,
@@ -66,10 +69,16 @@ export default function RecordForm({ schema, fields, defaultValues, onSave, sens
     {visibleFields.filter(field => (field.section ?? "Record details") === section).map((field) => {
       const registration=register(field.name);
       const options=field.dependsOn?field.options?.filter(option=>option.parentValue===values[field.dependsOn!]):field.options;
-      return <FormField key={field.name} id={`${id}-${field.name}`} label={field.label}
+      return <FormField key={field.name} id={`${id}-${field.name}`} label={recordModal&&!field.required&&!/optional/i.test(field.label)?`${field.label} (optional)`:field.label}
         className={presentation?"content-start":undefined} reserveErrorSpace={wizard}
         description={field.description} required={field.required} error={typeof errors[field.name]?.message === "string" ? errors[field.name]?.message as string : undefined}>
-        {(control) => field.type === "select" ? <select {...registration} {...control} onChange={event=>{
+        {(fieldControl) => field.type === "select" && (recordModal==="TUPAD"||recordModal==="SPES") ? <Controller control={control} name={field.name} render={({field:selectField})=><ProgramSelect {...fieldControl} name={selectField.name} value={selectField.value??""} inputRef={selectField.ref} onBlur={selectField.onBlur} disabled={isSubmitting} options={[...(field.dependsOn?[{value:"",label:field.placeholder??"Select an option"}]:[]),...(options??[])]} onValueChange={value=>{
+          selectField.onChange(value);
+          for(const dependent of fields.filter(item=>item.dependsOn===field.name)){
+            if(!dependent.options?.some(option=>option.parentValue===value&&option.value===getValues(dependent.name)))
+              setValue(dependent.name,"",{shouldDirty:true,shouldValidate:false});
+          }
+        }}/>} /> : field.type === "select" ? <select {...registration} {...fieldControl} onChange={event=>{
           void registration.onChange(event);
           for(const dependent of fields.filter(item=>item.dependsOn===field.name)){
             if(!dependent.options?.some(option=>option.parentValue===event.target.value&&option.value===getValues(dependent.name)))
@@ -78,7 +87,7 @@ export default function RecordForm({ schema, fields, defaultValues, onSave, sens
         }} className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {field.dependsOn&&<option value="">{field.placeholder??"Select an option"}</option>}
           {options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select> : <Input {...registration} {...control} type={field.type ?? "text"} inputMode={field.inputMode} maxLength={field.maxLength} placeholder={field.placeholder}/>}
+        </select> : <Input {...registration} {...fieldControl} type={field.type ?? "text"} inputMode={field.inputMode} maxLength={field.maxLength} placeholder={field.placeholder}/>}
       </FormField>;
     })}
   </fieldset>);

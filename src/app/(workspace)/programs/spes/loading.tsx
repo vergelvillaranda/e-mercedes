@@ -1,5 +1,5 @@
-import { RecordsLoading } from "@/components/records/records-loading";
+import { WorkspaceLoading } from "@/components/layout/workspace-loading";
 
 export default function Loading() {
-  return <RecordsLoading label="Loading SPES records" />;
+  return <WorkspaceLoading program="SPES" />;
 }

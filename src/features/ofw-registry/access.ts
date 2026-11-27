@@ -1,0 +1,3 @@
+import type {AuthorizationContext} from '@/lib/auth/types';
+/** Proposed policy; no accounts are implicitly authorized by role or deployment flag. */
+export function ofwAccountEligible(c:AuthorizationContext,env:Record<string,string|undefined>=process.env){const ids=(env.OFW_REGISTRY_APPROVED_USER_IDS??'').split(',').map(v=>v.trim()).filter(Boolean);return env.OFW_REGISTRY_ENABLED==='true'&&c.role.key==='SUPER_ADMIN'&&c.profile.accountStatus==='ACTIVE'&&c.profile.id===c.user.id&&(['ofw.view','ofw.create','ofw.update','ofw.archive','ofw.restore'] as const).every(p=>c.permissions.includes(p))&&ids.length>0&&ids.every(id=>/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))&&ids.includes(c.user.id);}

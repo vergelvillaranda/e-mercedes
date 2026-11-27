@@ -32,6 +32,7 @@ const actions = { created: "Record created", updated: "Record updated", status_c
 /** Descriptions/destinations come from a closed vocabulary, never record fields,
  * arbitrary URLs, actor identifiers or client-supplied prose. No record IDs. */
 export function notificationPresentation(item: ActivityNotification) {
+  if(item.source==="database"&&item.module==="SPES"&&["deleted","restored"].includes(item.event))return {title:liveActions[item.event],description:`SPES · ${item.actor}`,actor:item.actor,href:"/programs/spes/applicants#recently-deleted",moduleLabel:"SPES Recently Deleted"};
   if(item.source==="database"&&item.module==="SPES")return {title:item.event==="added"?"SPES record added":item.event==="status_changed"?"SPES status updated":"SPES record updated",description:`SPES · ${item.actor}`,actor:item.actor,href:"/programs/spes",moduleLabel:"SPES"};
   if(item.source==="database")return {title:liveActions[item.event],description:`TUPAD · ${item.actor}`,actor:item.actor,
     href:["deleted","restored","permanently_deleted"].includes(item.event)?"/programs/tupad/applicants#recently-deleted":"/programs/tupad/applicants",moduleLabel:["deleted","restored","permanently_deleted"].includes(item.event)?"Recently Deleted":"TUPAD applicants"};

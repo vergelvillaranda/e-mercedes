@@ -85,12 +85,16 @@ export async function loadDeletedTupadApplicants(page = 1): Promise<import("./li
   if (!canManageTupadTrash(context, "archive") && !canManageTupadTrash(context, "restore")) return;
   if (!Number.isSafeInteger(page) || page < 1 || page > 10000) page = 1;
   return withTupadRead(async tx => {
-    const [total] = await tx.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM ${applicationTable("tupad_applicant_trash")} WHERE restored_at IS NULL`);
+    const restorable = context.role.key === "SUPER_ADMIN" ? sql`true` : sql`r.application_decision IS DISTINCT FROM 'Approved'`;
+    const [total] = await tx.execute<{ total: number }>(sql`
+      SELECT count(*)::int AS total FROM ${applicationTable("tupad_applicant_trash")} t
+      JOIN ${applicationTable("tupad_records")} r ON r.id=t.record_id
+      WHERE t.restored_at IS NULL AND ${restorable}`);
     const rows = await tx.execute<{ id: string; name: string; version: number; deletedAt: string; expiresAt: string; deletedBy: string }>(sql`
       SELECT r.id,concat_ws(' ',p.first_name,p.middle_name,p.last_name,p.extension_name) AS name,r.version,
        t.deleted_at::text AS "deletedAt",t.expires_at::text AS "expiresAt",actor.full_name AS "deletedBy"
       FROM ${applicationTable("tupad_applicant_trash")} t JOIN ${applicationTable("tupad_records")} r ON r.id=t.record_id JOIN ${applicationTable("tupad_people")} p ON p.id=r.person_id
-      JOIN ${applicationTable("profiles")} actor ON actor.id=t.deleted_by WHERE t.restored_at IS NULL ORDER BY t.deleted_at DESC,r.id LIMIT 20 OFFSET ${(page - 1) * 20}`);
+      JOIN ${applicationTable("profiles")} actor ON actor.id=t.deleted_by WHERE t.restored_at IS NULL AND ${restorable} ORDER BY t.deleted_at DESC,r.id LIMIT 20 OFFSET ${(page - 1) * 20}`);
     return { rows: Array.from(rows).map(row=>({...row,deletedAt:new Date(row.deletedAt).toISOString(),expiresAt:new Date(row.expiresAt).toISOString()})), total: total.total, page, pageSize: 20, reference: new Date().toISOString() };
   });
 }

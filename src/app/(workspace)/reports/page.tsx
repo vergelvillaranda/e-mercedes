@@ -1,3 +1,4 @@
+import {ofwAccessScope} from '@/features/ofw-registry/service.server';
 import { isTupadOnlyRelease } from "@/config/release";
 import { getModuleMetadata } from "@/components/layout/module-placeholder";
 import { requirePageAccess } from "@/lib/auth/server";
@@ -9,5 +10,6 @@ export const metadata = getModuleMetadata("/reports");
 
 export default async function Page() {
   const context=await requirePageAccess("/reports");
-  return <ReportsWorkspace tupadOnly={isTupadOnlyRelease()} liveTupad scope={getReportScope(context)} currentMonth={currentReportingMonth()}/>;
+  const scopeContext=await ofwAccessScope(context)?context:{...context,permissions:context.permissions.filter(p=>!p.startsWith('ofw.'))};
+  return <ReportsWorkspace tupadOnly={isTupadOnlyRelease()} liveTupad scope={getReportScope(scopeContext)} currentMonth={currentReportingMonth()}/>;
 }

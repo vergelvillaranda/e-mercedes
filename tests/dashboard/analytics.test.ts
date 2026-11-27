@@ -8,7 +8,7 @@ import { AccessError } from "../../src/lib/auth/policy";
 import { dashboardContext } from "./fixtures";
 
 const all = () => getAnalyticsSnapshot(dashboardContext(), true);
-const sampleCounts = { TUPAD: 24, SPES: 12, LIVELIHOOD: 8, OFW: 6, TESDA: 10, JOB_SEEKERS: 18, JOB_REFERRALS: 9, CDSP: 4, GIP: 5, ARTA: 7 };
+const sampleCounts = { JOB_FAIRS: 0, TUPAD: 24, SPES: 12, LIVELIHOOD: 8, OFW: 6, TESDA: 10, JOB_SEEKERS: 18, JOB_REFERRALS: 9, CDSP: 4, GIP: 5, ARTA: 7 };
 for (const definition of REPORT_PROGRAMS) {
   test(`${definition.program}: recorded status labels and counts use the canonical module fixtures`, () => {
     const program = all().programs.find(item => item.program === definition.program)!;

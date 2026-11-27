@@ -1,4 +1,8 @@
 import "server-only";
+import {searchOfw,ofwSummary,ofwAccessScope} from '@/features/ofw-registry/service.server';
+import {ofwAccountEligible} from '@/features/ofw-registry/access';
+import {processingStatuses} from '@/features/ofw-registry/model';
+
 import { applicationTable } from "@/db/namespace-sql";
 import { activeTupadRecord } from "./active-record.server";
 import { sql } from "drizzle-orm";
@@ -41,11 +45,21 @@ const liveSearch:SearchProvider={module:SEARCH_MODULES.find(module=>module.progr
 }};
 
 export async function searchProductionRecords(context:AuthorizationContext,input:unknown) {
-  return searchSyntheticRecords(context,input,[liveSearch,...(isSpesStagingEnabled()?[spesSearchProvider]:[])],"verified");
+  const allowedOfw=ofwAccountEligible(context)&&Boolean(await ofwAccessScope(context));
+  const scoped=allowedOfw?context:{...context,permissions:context.permissions.filter(p=>!p.startsWith('ofw.'))};
+  return searchSyntheticRecords(scoped,input,[...(allowedOfw?[{module:SEARCH_MODULES.find(m=>m.program==='OFW')!,search:searchOfw}]:[]),liveSearch,...(isSpesStagingEnabled()?[spesSearchProvider]:[])],"verified");
 }
 
 export async function generateProductionReport(context:AuthorizationContext,input:unknown,exporting=false,readCounts:()=>Promise<Parameters<typeof summarizeTupadCounts>[0]>=loadTupadCounts):Promise<ReportPreview> {
   const parsed=REPORT_INPUT.safeParse(input);if(!parsed.success)throw new ReportError("invalid");
+  if(parsed.data.program==='OFW'){
+    assertPermission(context,'reports.view');assertPermission(context,'reports.generate');if(exporting)assertPermission(context,'reports.export');
+    const request=parsed.data;if(request.type!=='program-summary'||request.status!=='all'&&![...processingStatuses,'Not recorded'].includes(request.status))throw new ReportError('invalid');
+    const summary=await ofwSummary(context,request.status);
+    const base={...request,source:'verified' as const,programLabel:'OFW Assistance',reportName:'OFW · Recorded processing-status counts',periodBasis:'Historical registry has no approved monthly processing date',generatedBy:'Authenticated operator' as const,generatedAt:new Date().toISOString(),artaRows:[],excludedUndated:0,reason:''};
+    if(request.period!=='all')return REPORT_RESPONSE.parse({...base,state:'unavailable',total:null,counts:[],reason:'Choose all records. No application date or processing stage is inferred from historical OFW classification.'});
+    return REPORT_RESPONSE.parse({...base,...summary,state:summary.total?'ready':'empty'});
+  }
   if(parsed.data.program==="SPES"&&isSpesStagingEnabled()){
     assertPermission(context,"reports.view");assertPermission(context,"reports.generate");if(exporting)assertPermission(context,"reports.export");assertProgramAccess(context,"SPES","spes.view");
     const request=parsed.data;if(request.type!=="program-summary"||request.status!=="all"&&![...SPES_STATUSES,"Not recorded"].includes(request.status))throw new ReportError("invalid");

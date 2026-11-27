@@ -30,6 +30,7 @@ export const SYSTEM_ROLES = [
 export type SystemRoleKey = (typeof SYSTEM_ROLES)[number]["key"];
 
 export const PROGRAM_KEYS = [
+  "JOB_FAIRS",
   "TUPAD",
   "SPES",
   "LIVELIHOOD",
@@ -44,6 +45,7 @@ export const PROGRAM_KEYS = [
 export type ProgramKey = (typeof PROGRAM_KEYS)[number];
 
 export const PERMISSION_KEYS = [
+  "job_fairs.create", "job_fairs.view", "job_fairs.export", "job_fairs.import", "job_fairs.update", "job_fairs.archive", "job_fairs.restore",
   "dashboard.view",
   "search.use",
   "calendar.view",

@@ -1,11 +1,18 @@
-import type { ReactNode } from "react";
+import {RecordModalScope} from "@/components/records/record-modal";
+import "@/components/records/record-modal.css";
+import { Suspense, type ReactNode } from "react";
+import { WorkspaceLoading } from "@/components/layout/workspace-loading";
 import { requirePageAccess } from "@/lib/auth/server";
 import { managedTupadCapabilities } from "@/features/tupad/management/capabilities-server";
 import { LiveTupadSession } from "@/features/tupad/management/live-session";
 import { isTupadHistoricalViewEnabled } from "@/config/release";
 import Link from "next/link";
 
-export default async function TupadLayout({children}:{children:ReactNode}) {
+export default function TupadLayout({children}:{children:ReactNode}) {
+  return <RecordModalScope program="TUPAD"><Suspense fallback={<WorkspaceLoading program="TUPAD"/>}><AuthorizedTupadSession>{children}</AuthorizedTupadSession></Suspense></RecordModalScope>;
+}
+
+async function AuthorizedTupadSession({children}:{children:ReactNode}) {
   const context=await requirePageAccess("/programs/tupad");
   // Identity-keyed provider; all mutations use independently authorized Server Actions.
   return <LiveTupadSession key={context.user.id} capabilities={await managedTupadCapabilities(context)}>

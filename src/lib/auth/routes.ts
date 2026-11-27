@@ -1,6 +1,9 @@
 import type { PermissionKey, ProgramKey } from "@/db/catalog";
 
 export const protectedRoutes: Record<string, { permission: PermissionKey; program?: ProgramKey }> = {
+  // Metadata for navigation only; sensitive Child Labor access is separately enforced.
+  "/programs/child-labor": {permission:"dashboard.view"},
+  "/programs/job-fairs": {permission:"job_fairs.view",program:"JOB_FAIRS"},
   "/dashboard": { permission: "dashboard.view" },
   "/search": { permission: "search.use" },
   "/calendar": { permission: "calendar.view" },

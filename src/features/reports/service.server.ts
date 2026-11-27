@@ -1,4 +1,5 @@
 import "server-only";
+import {ofwAccountEligible} from '@/features/ofw-registry/access';
 import { assertPermission,assertProgramAccess,hasPermission,canPerformProgramOperation } from "@/lib/auth/policy";
 import type { AuthorizationContext } from "@/lib/auth/types";
 import { protectedRoutes } from "@/lib/auth/routes";
@@ -11,7 +12,7 @@ export class ReportError extends Error{constructor(public readonly category:"inv
 export function getReportScope(context:AuthorizationContext):ReportScope{
   assertPermission(context,"reports.view");
   const generate=hasPermission(context,"reports.generate");
-  return {programs:REPORT_PROGRAMS.filter(item=>(!isTupadOnlyRelease()||item.program==="TUPAD"||item.program==="SPES"&&isSpesStagingEnabled())&&canPerformProgramOperation(context,item.program,protectedRoutes[item.href].permission)),
+  return {programs:REPORT_PROGRAMS.filter(item=>(!isTupadOnlyRelease()||item.program==="OFW"&&ofwAccountEligible(context)||item.program==="TUPAD"||item.program==="SPES"&&isSpesStagingEnabled())&&canPerformProgramOperation(context,item.program,protectedRoutes[item.href].permission)),
     generate,export:generate&&hasPermission(context,"reports.export"),lmi:!isTupadOnlyRelease()};
 }
 /** The selected month refers ONLY to the explicit recorded field, not a KPI,

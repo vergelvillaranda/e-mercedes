@@ -1,5 +1,1 @@
-import { RecordsLoading } from "@/components/records/records-loading";
-
-export default function Loading() {
-  return <RecordsLoading label="Loading OFW records" />;
-}
+export default function Loading(){return <div className="min-w-0 space-y-4 p-5" role="status" aria-label="Loading OFW registry"><div className="h-12 w-48 animate-pulse rounded-xl bg-muted motion-reduce:animate-none"/><div className="h-28 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none"/><div className="h-96 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none"/></div>;}

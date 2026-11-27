@@ -1,6 +1,6 @@
 import type { PermissionKey } from "@/db/catalog";
 
-// Runtime exposes only database-backed modules. Demo components remain test fixtures.
+// Operational modules remain database-backed; GIP may expose an authenticated setup notice only.
 export function isTupadOnlyRelease() {
   return true;
 }
@@ -24,14 +24,31 @@ const releaseRoutes = new Set([
   "/programs/tupad/beneficiaries", "/programs/tupad/applicants",
 ]);
 
+export function isGipNavigationEnabled(environment:Record<string,string|undefined>=process.env){return environment.GIP_NAVIGATION_ENABLED==='true';}
+
 export function isReleaseRouteEnabled(pathname: string) {
+  if(pathname.replace(/\/+$/, '')==='/gip')return isGipNavigationEnabled();
+  if(pathname==='/programs/ofw'||pathname==='/programs/ofw/export')return process.env.OFW_REGISTRY_ENABLED==='true';
+  if(pathname==='/programs/child-labor'||pathname==='/programs/child-labor/export')return process.env.CHILD_LABOR_ENABLED==='true';
+  if(pathname.replace(/\/+$/, "")==="/calendar")return isDashboardCalendarEnabled();
+  if(pathname==='/programs/job-fairs'||pathname==='/programs/job-fairs/export')return isJobFairsEnabled();
+  if(pathname==='/session-scope')return true;
   if (pathname.replace(/\/+$/, "") === "/programs/tupad/historical") return isTupadHistoricalViewEnabled();
-  if (isSpesStagingEnabled() && ["/programs/spes", "/programs/spes/applicants", "/programs/spes/beneficiaries"].includes(pathname.replace(/\/+$/, ""))) return true;
+  if (isSpesStagingEnabled() && ["/programs/spes", "/programs/spes/applicants", "/programs/spes/beneficiaries", "/programs/spes/applicants/export", "/programs/spes/beneficiaries/export"].includes(pathname.replace(/\/+$/, ""))) return true;
   return !isTupadOnlyRelease() || releaseRoutes.has(pathname.replace(/\/+$/, "") || "/");
 }
 
 export function isReleasePermissionEnabled(permission: PermissionKey) {
+  // Navigation visibility is not authorization for records, exports or mutations.
+  if(permission.startsWith('gip.'))return permission==='gip.view'&&isGipNavigationEnabled();
+  if(permission.startsWith('ofw.'))return process.env.OFW_REGISTRY_ENABLED==='true';
+  if(permission==="calendar.view"||permission==="calendar.manage")return isDashboardCalendarEnabled();
+  if(permission.startsWith('job_fairs.'))return isJobFairsEnabled();
   if (isSpesStagingEnabled() && permission.startsWith("spes.")) return true;
   return !isTupadOnlyRelease() || permission.startsWith("tupad.") ||
     ["dashboard.view", "search.use", "reports.view", "reports.generate", "reports.export"].includes(permission);
 }
+
+export function isJobFairsEnabled(){return process.env.JOB_FAIRS_ENABLED==='true';}
+
+export function isDashboardCalendarEnabled(){return process.env.DASHBOARD_CALENDAR_ENABLED==='true';}

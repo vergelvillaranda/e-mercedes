@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { PROGRAM_KEYS } from "@/db/catalog";
 import { SEARCH_MODULES } from "@/features/search/model";
 import { isReportingMonth } from "@/features/dashboard/dates";
 import { TUPAD_STATUSES } from "@/features/tupad/demo-records";
@@ -13,14 +12,14 @@ import { CDSP_STATUSES } from "@/features/cdsp/demo-records";
 import { GIP_STATUSES } from "@/features/gip/demo-records";
 import { ARTA_STATUSES } from "@/features/arta/demo-records";
 
-const statuses = { TUPAD:[...TUPAD_STATUSES,"Pending Review","Not Approved","No recorded status"], SPES:[...SPES_STATUSES,"Not recorded"], LIVELIHOOD:LIVELIHOOD_STATUSES, OFW:OFW_STATUSES, TESDA:TESDA_STATUSES,
+const statuses = { TUPAD:[...TUPAD_STATUSES,"Pending Review","Not Approved","No recorded status"], SPES:[...SPES_STATUSES,"Not recorded"], LIVELIHOOD:LIVELIHOOD_STATUSES, OFW:[...OFW_STATUSES,"Not recorded"], TESDA:TESDA_STATUSES,
   JOB_SEEKERS:JOB_SEEKERS_STATUSES, JOB_REFERRALS:JOB_REFERRALS_STATUSES, CDSP:CDSP_STATUSES, GIP:GIP_STATUSES, ARTA:ARTA_STATUSES };
 const periods = { TUPAD:null,SPES:null,LIVELIHOOD:"Date Filed",OFW:null,TESDA:null,JOB_SEEKERS:"Date Registered",JOB_REFERRALS:"Date Issued",CDSP:"Date",GIP:"Start Date",ARTA:"Reporting Month" };
 export const REPORT_PROGRAMS = SEARCH_MODULES.map(item=>({...item,statuses:statuses[item.program],periodBasis:periods[item.program]}));
 export type ReportProgram = typeof REPORT_PROGRAMS[number];
 export const REPORT_INPUT = z.strictObject({
   type:z.enum(["program-summary","arta-recorded","lmi","custom"]),
-  program:z.enum(["",...PROGRAM_KEYS]), period:z.string().refine(value=>value==="all"||isReportingMonth(value)),
+  program:z.enum(["",...REPORT_PROGRAMS.map(item=>item.program)]), period:z.string().refine(value=>value==="all"||isReportingMonth(value)),
   status:z.string().max(40).refine(value=>!/[\u0000-\u001f\u007f]/.test(value)),
 });
 export type ReportInput=z.infer<typeof REPORT_INPUT>;

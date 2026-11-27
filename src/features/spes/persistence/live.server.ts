@@ -1,5 +1,10 @@
 import "server-only";
+import {canPerformProgramOperation} from "@/lib/auth/policy";
+import {readSpesTrash} from "./lifecycle.server";
 import { requirePageAccess } from "@/lib/auth/server";
+import {canManageSpesTrash} from "./lifecycle";
+import {spesLifecycleEnabled} from "./active-record.server";
+import {spesApprovalEnabled} from "./approval.server";
 import { withSpesRead } from "./insights.server";
 import { createSpesRepository } from "./repository";
 import { listSchema } from "./validation";
@@ -12,7 +17,13 @@ export async function loadSpesDirectory(directory: "Applicants" | "Beneficiaries
     year:value("year")?Number(value("year")):undefined,sort:value("sort"),direction:value("direction"),page:value("page")?Number(value("page")):undefined,pageSize:20});
   // Read-only directory uses this request's verified context. Mutation services
   // still independently recheck and lock authorization in their write transaction.
-  const result=await withSpesRead(tx=>createSpesRepository(tx).list(query));
-  return {directory,query,...result,capabilities:getSpesDemoCapabilities(context)};
+  const lifecycle=spesLifecycleEnabled();
+  const archive=lifecycle&&canManageSpesTrash(context,"archive"),restore=lifecycle&&canManageSpesTrash(context,"restore");
+  const [result,trash]=await withSpesRead(tx=>Promise.all([
+    createSpesRepository(tx).list(query),
+    directory==="Applicants" && (archive||restore) ? readSpesTrash(tx,context.role.key==="SUPER_ADMIN") : [],
+  ]));
+  const base=getSpesDemoCapabilities(context);
+  return {directory,query,...result,capabilities:{...base,export:canPerformProgramOperation(context,"SPES","spes.export"),approvalVisible:context.role.key==="SUPER_ADMIN"&&base.update,archive,restore,approve:spesApprovalEnabled()&&context.role.key==='SUPER_ADMIN'&&base.update},trash,reference:new Date().toISOString()};
 }
 export type SpesDirectoryPage=Awaited<ReturnType<typeof loadSpesDirectory>>;

@@ -6,7 +6,7 @@ import { currentReportingMonth, isReportingMonth } from "./dates";
 import type { Availability, CalendarEvent, DashboardSnapshot, Statistic } from "./model";
 import { getAnalyticsSnapshot } from "./analytics.server";
 
-const labels: Record<ProgramKey, string> = { TUPAD: "TUPAD", SPES: "Scholarship/SPES", LIVELIHOOD: "Livelihood", OFW: "OFW Assistance", TESDA: "TESDA", JOB_SEEKERS: "Job Seekers", JOB_REFERRALS: "Job Referrals", CDSP: "Community Development Support", GIP: "GIP", ARTA: "ARTA" };
+const labels: Record<ProgramKey, string> = { JOB_FAIRS:"Job Fairs", TUPAD: "TUPAD", SPES: "Scholarship/SPES", LIVELIHOOD: "Livelihood", OFW: "OFW Assistance", TESDA: "TESDA", JOB_SEEKERS: "Job Seekers", JOB_REFERRALS: "Job Referrals", CDSP: "Community Development Support", GIP: "GIP", ARTA: "ARTA" };
 const unavailable = <T>(reason: string): Availability<T> => ({ state: "unavailable", reason });
 
 /** No database query, raw records or audit log read. NEVER use seed grants as
@@ -17,7 +17,7 @@ export function getDashboardSnapshot(context: AuthorizationContext, mode: unknow
   if (!isReportingMonth(period)) throw new Error("INVALID_REPORTING_MONTH");
   const demo = mode === "demonstration";
   const analytics = getAnalyticsSnapshot(context, demo, analyticsPeriod);
-  const allowed = PROGRAM_KEYS.filter(program => canPerformProgramOperation(context, program, `${program.toLowerCase()}.view` as Parameters<typeof canPerformProgramOperation>[2]));
+  const allowed = PROGRAM_KEYS.filter(program => program!=="JOB_FAIRS" && canPerformProgramOperation(context, program, `${program.toLowerCase()}.view` as Parameters<typeof canPerformProgramOperation>[2]));
   const core: Statistic[] = [], special: Statistic[] = [];
   function metric(target: Statistic[], key: string, label: string, program?: ProgramKey, reason = "Approved definitions and authorized database sources are not connected.", unit: "count" | "percent" = "count") {
     if (!program || allowed.includes(program)) target.push({ key, label, unit, data: unavailable(reason) });
