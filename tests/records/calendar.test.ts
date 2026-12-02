@@ -107,9 +107,9 @@ test("store refuses non-demo, program-bound, invalid or duplicate initial fixtur
   const event = fixtures()[0];
   for (const rows of [[event, event], [{ ...event, demonstration: false }], [{ ...event, program: "TUPAD" }], [{ ...event, visibility: "program" }], [{ ...event, date: "invalid" }]]) assert.throws(() => createCalendarDemoStore(rows as never), /Valid fictional/);
 });
-test("guard precedes payload; no persistence or uncontrolled endpoints", () => {
+test("page requires server access before rendering the database-backed calendar", () => {
   const page = readFileSync("src/app/(workspace)/calendar/page.tsx", "utf8");
-  assert.ok(page.indexOf('await requirePageAccess("/calendar")') < page.indexOf("return <CalendarWorkspace"));
+  assert.ok(page.indexOf('await requirePageAccess("/calendar")') < page.indexOf("CalendarContent context={context}"));
   for (const file of readdirSync("src/features/calendar")) {
     assert.doesNotMatch(readFileSync(`src/features/calendar/${file}`, "utf8"), /console\.|process\.env|localStorage|sessionStorage|getDatabase\(|fetch\(|["']use server["']|from ["']postgres/);
   }

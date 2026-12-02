@@ -7,6 +7,7 @@ export const protectedRoutes: Record<string, { permission: PermissionKey; progra
   "/dashboard": { permission: "dashboard.view" },
   "/search": { permission: "search.use" },
   "/calendar": { permission: "calendar.view" },
+  "/calendar/export": { permission: "calendar.view" },
   "/programs/tupad": { permission: "tupad.view", program: "TUPAD" },
   "/programs/tupad/beneficiaries": { permission: "tupad.view", program: "TUPAD" },
   "/programs/tupad/applicants": { permission: "tupad.view", program: "TUPAD" },

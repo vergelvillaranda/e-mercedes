@@ -6,8 +6,8 @@ import {getTupadRuntimeDatabase} from '@/features/tupad/management/runtime.serve
 import {hasPermission,assertPermission} from '@/lib/auth/policy';
 import {readAuthorizationSnapshot} from '@/lib/auth/repository';
 import type {AuthorizationContext} from '@/lib/auth/types';
-import {ACTIVITY_FORM_SCHEMA,activityPayload,type CalendarState,type OfficeActivity} from './calendar-model';
-import {isReportingMonth,shiftMonth} from './dates';
+import {ACTIVITY_FORM_SCHEMA,CALENDAR_EXPORT_QUERY,activityPayload,type CalendarState,type OfficeActivity} from './calendar-model';
+import {calendarDate,calendarDateKey,isReportingMonth,shiftMonth} from './dates';
 export function officeCalendarEnabled(){return process.env.DASHBOARD_CALENDAR_ENABLED==='true';}
 function inactive(message='Calendar storage is not connected. Activity saving awaits database and permission approval.'):CalendarState{return {ready:false,manage:false,archive:false,events:[],upcoming:[],deleted:[],message};}
 const projection=sql`id,title,event_type AS type,to_char(starts_at AT TIME ZONE 'Asia/Manila','YYYY-MM-DD') AS date,to_char(starts_at AT TIME ZONE 'Asia/Manila','HH24:MI') AS time,coalesce(to_char(ends_at AT TIME ZONE 'Asia/Manila','YYYY-MM-DD'),'') AS "endDate",coalesce(to_char(ends_at AT TIME ZONE 'Asia/Manila','HH24:MI'),'') AS "endTime",coalesce(location,'') AS location,coalesce(organizer,'') AS organizer,coalesce(description,'') AS description,starts_at::text AS "startsAt",ends_at::text AS "endsAt",deleted_at::text AS "deletedAt",restore_until::text AS "restoreUntil",(deleted_at IS NOT NULL AND restore_until>now()) AS restorable,version`;
@@ -25,6 +25,26 @@ export async function loadOfficeCalendar(context:AuthorizationContext,month:stri
   return {ready:true,manage,archive,loadedAt:new Date().toISOString(),events:events.slice(0,200),upcoming,deleted,message:events.length>200?'Showing the first 200 activities for this month.':'Office activities · Asia/Manila.'};
  },{isolationLevel:'repeatable read',accessMode:'read only'});}catch{return inactive('Calendar service unavailable. No sample activities are displayed.');}
 }
+ export async function exportOfficeCalendar(context:AuthorizationContext,input:unknown){
+  const query=CALENDAR_EXPORT_QUERY.parse(input);
+  assertPermission(context,'dashboard.view');assertPermission(context,'calendar.view');
+  if(!officeCalendarEnabled())throw new Error('CALENDAR_UNAVAILABLE');
+  const db=await getTupadRuntimeDatabase();
+  return db.transaction(async tx=>{
+   const actor=await readAuthorizationSnapshot(tx,context.user.id);assertPermission(actor,'dashboard.view');assertPermission(actor,'calendar.view');
+   await tx.execute(sql`SELECT set_config('app.calendar_actor',${actor.user.id},true)`);
+   const conditions=[sql`deleted_at IS NULL`,sql`starts_at<${shiftMonth(query.month,1)+'-01T00:00:00+08:00'}::timestamptz`,sql`coalesce(ends_at,starts_at)>=${query.month+'-01T00:00:00+08:00'}::timestamptz`];
+   if(query.type!=='All')conditions.push(sql`event_type=${query.type}`);
+   if(query.date){
+    const next=calendarDate(query.date);next.setDate(next.getDate()+1);
+    conditions.push(sql`starts_at<${calendarDateKey(next)+'T00:00:00+08:00'}::timestamptz`);
+    conditions.push(sql`coalesce(ends_at,starts_at)>=${query.date+'T00:00:00+08:00'}::timestamptz`);
+   }
+   const rows=Array.from(await tx.execute<OfficeActivity>(sql`SELECT ${projection} FROM ${applicationTable('office_activities')} WHERE ${sql.join(conditions,sql` AND `)} ORDER BY starts_at,id LIMIT 20001`));
+   if(rows.length>20000)throw new Error('CALENDAR_EXPORT_LIMIT');
+   return rows;
+  },{isolationLevel:'repeatable read',accessMode:'read only'});
+ }
 const requestSchema=z.strictObject({id:z.uuid(),version:z.number().int().positive(),requestId:z.uuid(),values:ACTIVITY_FORM_SCHEMA.optional()});
 export async function writeOfficeActivity(context:AuthorizationContext,action:'create'|'update'|'delete'|'restore',input:unknown){
  if(!officeCalendarEnabled())throw Error('CALENDAR_UNAVAILABLE');

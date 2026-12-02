@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes:{
+    '/calendar/export':['./src/features/exports/fonts/*'],
     '/programs/*/export':['./src/features/exports/fonts/*'],
     '/programs/*/*/export':['./src/features/exports/fonts/*'],
   },

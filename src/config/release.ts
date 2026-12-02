@@ -30,7 +30,7 @@ export function isReleaseRouteEnabled(pathname: string) {
   if(pathname.replace(/\/+$/, '')==='/gip')return isGipNavigationEnabled();
   if(pathname==='/programs/ofw'||pathname==='/programs/ofw/export')return process.env.OFW_REGISTRY_ENABLED==='true';
   if(pathname==='/programs/child-labor'||pathname==='/programs/child-labor/export')return process.env.CHILD_LABOR_ENABLED==='true';
-  if(pathname.replace(/\/+$/, "")==="/calendar")return isDashboardCalendarEnabled();
+  if(["/calendar","/calendar/export"].includes(pathname.replace(/\/+$/, "")))return isDashboardCalendarEnabled();
   if(pathname==='/programs/job-fairs'||pathname==='/programs/job-fairs/export')return isJobFairsEnabled();
   if(pathname==='/session-scope')return true;
   if (pathname.replace(/\/+$/, "") === "/programs/tupad/historical") return isTupadHistoricalViewEnabled();
