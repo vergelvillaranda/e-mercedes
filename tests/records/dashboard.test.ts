@@ -4,16 +4,16 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
-import { PROGRAM_KEYS, SYSTEM_ROLES } from "../../src/db/catalog";
+import { SYSTEM_ROLES } from "../../src/db/catalog";
 import { AccessError } from "../../src/lib/auth/policy";
 import { getDashboardSnapshot, getLmiDocumentResponse } from "../../src/features/dashboard/data.server";
 import { currentReportingMonth, calendarDate, calendarDateKey, monthLabel, isReportingMonth } from "../../src/features/dashboard/dates";
 import { availabilityText, statisticValue, EVENT_TYPES, type Availability } from "../../src/features/dashboard/model";
 import { dashboardContext } from "../dashboard/fixtures";
 
-test("overview contains the exact six core and four special metric contracts", () => {
+test("overview contains the exact four core and four special metric contracts", () => {
   const data = getDashboardSnapshot(dashboardContext(), "overview", "2026-10");
-  assert.deepEqual(data.core.map(x => x.label), ["Total Job Seekers", "Active Vacancies", "Pending Referrals", "TUPAD Applicants (current month)", "ARTA Compliance Percentage", "Livelihood Pending"]);
+  assert.deepEqual(data.core.map(x => x.label), ["Active Vacancies", "TUPAD Applicants (current month)", "ARTA Compliance Percentage", "Livelihood Pending"]);
   assert.deepEqual(data.special.map(x => x.label), ["Local Registration Authentication", "Special Recruitment Authentication", "Community Development Support", "Scholarship/SPES"]);
   for (const metric of [...data.core, ...data.special]) { assert.equal(metric.data.state, "unavailable"); assert.equal(statisticValue(metric), "Data unavailable"); assert.equal("value" in metric.data, false); }
   for (const field of [data.trends, data.categories, data.calendar, data.activity]) { assert.equal(field.state, "unavailable"); assert.equal("value" in field, false); }
@@ -31,10 +31,13 @@ for (const { key } of SYSTEM_ROLES) test(`dashboard uses actual grants and assig
   const context = dashboardContext(key, ["TUPAD"]), data = getDashboardSnapshot(context, "demonstration", "2026-10");
   assert.equal(data.mode, "demonstration");
   assert.equal(data.core.some(x => x.key === "tupad"), true);
-  assert.equal(data.core.some(x => x.key === "job-seekers"), key === "SUPER_ADMIN");
+  assert.equal(data.core.some(x => x.key === "job-seekers" || x.key === "referrals"), false);
   assert.equal(data.special.some(x => x.key === "spes"), key === "SUPER_ADMIN");
   assert.ok(data.categories.state === "available");
-  assert.deepEqual(data.categories.value.map(x => x.program), key === "SUPER_ADMIN" ? [...PROGRAM_KEYS] : ["TUPAD"]);
+  const categoryPrograms = data.categories.value.map(x => x.program);
+  assert.deepEqual(categoryPrograms, data.analytics.programs.map(program => program.program));
+  assert.ok(!categoryPrograms.includes("JOB_SEEKERS") && !categoryPrograms.includes("JOB_REFERRALS"));
+  if (key !== "SUPER_ADMIN") assert.deepEqual(categoryPrograms, ["TUPAD"]);
   assert.equal(data.activity.state, key === "ADMIN" || key === "SUPER_ADMIN" ? "available" : "unavailable");
   assert.equal(data.lmi.allowed, key !== "ENCODER");
   const revoked = { ...context, permissions: ["dashboard.view"] as const };
@@ -55,13 +58,13 @@ test("cross-program data never reaches aggregate, category or activity DTOs", ()
   assert.deepEqual(data.analytics.programs.map(x => x.program), ["SPES"]);
   assert.equal(data.activity.value.length, 1); assert.match(data.activity.value[0].summary, /SPES/);
   const serialized = JSON.stringify(data);
-  for (const text of ["TUPAD", "Livelihood Pending", "Job Seekers", "actorUserId", "newValues", "oldValues", "synthetic-role", context.user.id]) assert.equal(serialized.includes(text), false);
+  for (const text of ["TUPAD", "Livelihood Pending", "Job Seekers", "Job Referrals", "actorUserId", "newValues", "oldValues", "synthetic-role", context.user.id]) assert.equal(serialized.includes(text), false);
 });
 test("synthetic trends use actual dated fixtures; category counts include undated records", () => {
   const data = getDashboardSnapshot(dashboardContext(), "demonstration", "2026-01");
   assert.ok(data.trends.state === "available" && data.categories.state === "available" && data.activity.state === "available");
-  assert.equal(data.trends.source, "synthetic"); assert.deepEqual(data.trends.value, [{ month: "2026-01", applications: 39 }, { month: "2026-02", applications: 6 }]);
-  assert.equal(data.categories.value.reduce((sum, point) => sum + point.applications, 0), 103);
+  assert.equal(data.trends.source, "synthetic"); assert.deepEqual(data.trends.value, [{ month: "2026-01", applications: 20 }]);
+  assert.equal(data.categories.value.reduce((sum, point) => sum + point.applications, 0), 76);
   assert.equal(data.categories.value.find(x => x.program === "ARTA")!.applications, 7);
   assert.deepEqual([...data.activity.value].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)), data.activity.value);
 });

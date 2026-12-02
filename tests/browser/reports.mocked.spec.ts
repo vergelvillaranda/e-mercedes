@@ -17,11 +17,11 @@ const api=(page:Page,data:unknown=selection,operation="preview")=>page.request.p
 test("reports initially disclose metadata only and clearly label synthetic content",async({page})=>{
   let calls=0;page.on("request",request=>{if(/\/reports\/(preview|export)$/.test(new URL(request.url()).pathname))calls++;});await workspace(page);
   await expect(page.getByRole("heading",{name:"Reports and Export",exact:true})).toBeVisible();await expect(page.getByLabel("Reports demonstration notice")).toContainText("Not an official office report");
-  await expect(page.getByLabel("Program",{exact:true}).locator("option")).toHaveCount(10);await expect(preview(page)).toHaveCount(0);expect(calls).toBe(0);await expect(download(page)).toBeDisabled();
+  await expect(page.getByLabel("Program",{exact:true}).locator("option")).toHaveCount(9);await expect(preview(page)).toHaveCount(0);expect(calls).toBe(0);await expect(download(page)).toBeDisabled();
   expect(await page.locator("#r03-report-scope").textContent()).not.toContain("Beneficiary");
 });
-test("all ten program summaries use canonical recorded statuses and exact counts",async({page})=>{
-  await workspace(page);for(const program of ["TUPAD","SPES","LIVELIHOOD","OFW","TESDA","JOB_SEEKERS","JOB_REFERRALS","CDSP","GIP","ARTA"]){
+test("all eight available program summaries use canonical recorded statuses and exact counts",async({page})=>{
+  await workspace(page);for(const program of ["TUPAD","SPES","LIVELIHOOD","OFW","TESDA","CDSP","GIP","ARTA"]){
     await page.getByLabel("Program",{exact:true}).selectOption(program);await generate(page).click();await expect(preview(page)).toContainText("24 fictional records");await expect(preview(page).getByRole("table")).toHaveCount(1);await expect(generate(page)).toBeFocused();
   }
 });

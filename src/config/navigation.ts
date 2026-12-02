@@ -12,7 +12,6 @@ import {
   Plane,
   ScrollText,
   Search,
-  Send,
   Settings,
   Users,
   UserSearch,
@@ -105,25 +104,6 @@ export const navigationGroups: readonly NavigationGroup[] = [
         icon: BookOpenCheck,
         description: "Training participation and referral records.",
         requiredPermission: "tesda.view",
-      },
-    ],
-  },
-  {
-    label: "Employment",
-    items: [
-      {
-        label: "Job Seekers",
-        href: "/job-seekers",
-        icon: UserSearch,
-        description: "Job seeker registration records.",
-        requiredPermission: "job_seekers.view",
-      },
-      {
-        label: "Job Referrals",
-        href: "/job-referrals",
-        icon: Send,
-        description: "Employment referrals and placement records.",
-        requiredPermission: "job_referrals.view",
       },
     ],
   },

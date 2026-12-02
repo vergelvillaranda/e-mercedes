@@ -1,7 +1,7 @@
 import {Suspense,type ReactNode} from "react";
 import Link from "next/link";
 import { NavigationLink } from "@/components/layout/navigation-link";
-import {LayoutDashboard,CalendarDays,UsersRound,BriefcaseBusiness,GitPullRequest,ClipboardList,ShieldCheck,HandCoins,ArrowUpRight,FileCheck2,Building2,GraduationCap,HeartHandshake,Activity,Clock3,Database,LockKeyhole} from "lucide-react";
+import {LayoutDashboard,CalendarDays,BriefcaseBusiness,ClipboardList,ShieldCheck,HandCoins,ArrowUpRight,FileCheck2,Building2,GraduationCap,HeartHandshake,Activity,Clock3,Database,LockKeyhole} from "lucide-react";
 import {Skeleton} from "@/components/ui/skeleton";
 import {hasPermission} from "@/lib/auth/policy";
 import type {AuthorizationContext} from "@/lib/auth/types";
@@ -23,7 +23,7 @@ export function CommandCenter({context}:{context:AuthorizationContext}){
  return <div className="command-center">
   <header className="cc-heading"><div className="cc-title"><span className="cc-emblem"><LayoutDashboard aria-hidden="true"/></span><div><p className="cc-eyebrow">PESO MERCEDES</p><h1>Office Command Center</h1><p>Your programs, people and office priorities. One clear view.</p></div></div><span className="cc-live-label"><span/>Authorized office overview</span></header>
   <section className="cc-report" aria-label="Reporting period"><div className="cc-report-label"><span className="cc-report-icon"><CalendarDays aria-hidden="true"/></span><div><p className="cc-eyebrow">CURRENT REPORTING PERIOD</p><h2>{monthLabel(period.month)}</h2><p>Asia/Manila · Monday–Friday</p></div></div><dl>{[["Working days",period.total],["Days elapsed",period.elapsed],["Days remaining",period.remaining]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><div className="cc-month-progress"><div><span>Month progress</span><strong>{period.progress}%</strong></div><div role="progressbar" aria-label="Elapsed working days" aria-valuenow={period.elapsed} aria-valuemin={0} aria-valuemax={period.total}><span style={{width:period.progress+'%'}}/></div><p>Today included. Holidays and closures are not deducted.</p></div></section>
-  <section aria-label="Core program statistics"><div className="cc-section-title"><h2>Office at a glance</h2><p>Verified values. Unconnected services stay clearly unavailable.</p></div><Suspense fallback={<CommandSkeleton cards={6}/>}><CoreStatistics data={series}/></Suspense></section>
+  <section aria-label="Core program statistics"><div className="cc-section-title"><h2>Office at a glance</h2><p>Verified values. Unconnected services stay clearly unavailable.</p></div><Suspense fallback={<CommandSkeleton cards={4}/>}><CoreStatistics data={series}/></Suspense></section>
   <Suspense fallback={<CommandSkeleton/>}><ProgramOverview data={metrics}/></Suspense>
   <div className="cc-office-grid"><LmiViewer allowed={hasPermission(context,'reports.view')} presentation="command"/><Suspense fallback={<CommandSkeleton/>}><CalendarSection data={calendar} period={period.month} today={period.today}/></Suspense></div>
   <div className="cc-analytics-grid"><Suspense fallback={<CommandSkeleton/>}><TrendsSection data={series}/></Suspense><Suspense fallback={<CommandSkeleton/>}><CategoriesSection data={metrics}/></Suspense><Suspense fallback={<CommandSkeleton/>}><RecentSection data={activity}/></Suspense></div>
@@ -35,9 +35,7 @@ function MetricCard({label,value,note,icon,available=false}:{label:string;value?
  return <article className="cc-metric cc-panel"><div className="cc-metric-top"><span className="cc-small-icon">{icon}</span><span className="cc-metric-badge">{available?'Database':'Not connected'}</span></div><h3>{label}</h3><strong className={available?'cc-metric-value':'cc-metric-unavailable'}>{available?number(value??null):'Not yet available'}</strong><p>{note}</p></article>;
 }
 async function CoreStatistics({data}:{data:Promise<ApplicantSeries>}){const series=await data;return <div className="cc-core-grid">
- <MetricCard label="Total Job Seekers" icon={<UsersRound/>} note="Live registration source not connected."/>
  <MetricCard label="Active Vacancies" icon={<BriefcaseBusiness/>} note="Verified vacancy inventory not connected."/>
- <MetricCard label="Pending Referrals" icon={<GitPullRequest/>} note="Live referral workflow not connected."/>
  <MetricCard label="TUPAD Applicants (This Month)" icon={<ClipboardList/>} value={series.tupadThisMonth} available={series.tupadThisMonth!==null} note="Manual applications added this month. Imports excluded; deleted records excluded."/>
  <MetricCard label="ARTA Compliance %" icon={<ShieldCheck/>} note="Compliance formula and source need approval."/>
  <MetricCard label="Livelihood Pending" icon={<HandCoins/>} note="Live livelihood application source not connected."/>

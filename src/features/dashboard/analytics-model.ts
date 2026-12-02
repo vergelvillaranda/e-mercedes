@@ -21,7 +21,7 @@ export type AnalyticsSnapshot = {
 export const DASHBOARD_SAMPLE_COUNTS: Readonly<Record<ProgramKey, number>> = {
   JOB_FAIRS: 0, // Unused fixture key; Job Fairs has no Dashboard provider in this release.
   TUPAD: 24, SPES: 12, LIVELIHOOD: 8, OFW: 6, TESDA: 10,
-  JOB_SEEKERS: 18, JOB_REFERRALS: 9, CDSP: 4, GIP: 5, ARTA: 7,
+  JOB_SEEKERS: 0, JOB_REFERRALS: 0, CDSP: 4, GIP: 5, ARTA: 7,
 };
 
 /** A deliberately illustrative allocation, NOT inferred source dates. The

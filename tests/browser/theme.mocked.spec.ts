@@ -7,8 +7,8 @@ test.beforeEach(async ({ context, request, page }) => {
   await page.getByLabel("Password", { exact: true }).fill("Synthetic-only-password-123!"); await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(origin + "/dashboard");
 });
-test("all ten workspaces inherit Winery controls and the approved global palette without changing workflows", async ({ page }) => {
-  for (const route of ["/programs/tupad", "/programs/spes", "/programs/livelihood", "/programs/ofw", "/programs/tesda", "/job-seekers", "/job-referrals", "/cdsp", "/gip", "/arta"]) {
+test("all active workspaces inherit Winery controls and the approved global palette without changing workflows", async ({ page }) => {
+  for (const route of ["/programs/tupad", "/programs/spes", "/programs/livelihood", "/programs/ofw", "/programs/tesda", "/cdsp", "/gip", "/arta"]) {
     await page.goto(route); await expect(page.getByRole("table")).toBeVisible();
     await expect(page.getByRole("button", { name: /Add .*\(demo\)/ }).first()).toHaveCSS("background-color", "rgb(126, 33, 42)");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 250, 250)");

@@ -8,8 +8,6 @@ export const SEARCH_MODULES = [
   { program: "LIVELIHOOD", label: "Livelihood", href: "/programs/livelihood" },
   { program: "OFW", label: "OFW Assistance", href: "/programs/ofw" },
   { program: "TESDA", label: "TESDA Training", href: "/programs/tesda" },
-  { program: "JOB_SEEKERS", label: "Job Seekers", href: "/job-seekers" },
-  { program: "JOB_REFERRALS", label: "Job Referrals", href: "/job-referrals" },
   { program: "CDSP", label: "CDSP", href: "/cdsp" },
   { program: "GIP", label: "GIP", href: "/gip" },
   { program: "ARTA", label: "ARTA Compliance", href: "/arta" },

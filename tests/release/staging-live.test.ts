@@ -12,9 +12,13 @@ test("release exposes approved demo modules while GIP remains behind its product
     assert.equal(isSpesStagingEnabled(),true);assert.equal(isReleaseRouteEnabled("/programs/spes/applicants"),true);assert.equal(isReleasePermissionEnabled("spes.create"),true);
     for(const path of ["/programs/tupad/applicants/export","/programs/tupad/beneficiaries/export"])assert.equal(isReleaseRouteEnabled(path),true);
     for(const path of ["/programs/ofw","/calendar","/administration/users"])assert.equal(isReleaseRouteEnabled(path),false);
-    for(const path of ["/programs/livelihood","/programs/tesda","/job-seekers","/job-referrals","/cdsp","/arta"])assert.equal(isReleaseRouteEnabled(path),true);
-    for(const [permission,program] of [["livelihood.view","LIVELIHOOD"],["tesda.create","TESDA"],["job_seekers.update","JOB_SEEKERS"],["job_referrals.view","JOB_REFERRALS"],["cdsp.create","CDSP"],["arta.view","ARTA"]] as const){
+    for(const path of ["/programs/livelihood","/programs/tesda","/cdsp","/arta"])assert.equal(isReleaseRouteEnabled(path),true);
+    for(const path of ["/job-seekers","/job-referrals"])assert.equal(isReleaseRouteEnabled(path),false);
+    for(const [permission,program] of [["livelihood.view","LIVELIHOOD"],["tesda.create","TESDA"],["cdsp.create","CDSP"],["arta.view","ARTA"]] as const){
       assert.equal(isReleasePermissionEnabled(permission),true);assert.equal(isReleaseProgramEnabled(program),true);
+    }
+    for(const [permission,program] of [["job_seekers.view","JOB_SEEKERS"],["job_referrals.view","JOB_REFERRALS"]] as const){
+      assert.equal(isReleasePermissionEnabled(permission),false);assert.equal(isReleaseProgramEnabled(program),false);
     }
     assert.equal(isReleasePermissionEnabled("users.create"),false);
     delete process.env.GIP_NAVIGATION_ENABLED;
@@ -24,7 +28,7 @@ test("release exposes approved demo modules while GIP remains behind its product
     process.env.VERCEL_ENV="production";assert.equal(isSpesStagingEnabled(),false);assert.equal(isReleaseRouteEnabled("/programs/spes/applicants"),false);assert.equal(isReleasePermissionEnabled("spes.create"),false);
     const original=dashboardContext("SUPER_ADMIN",["TUPAD","LIVELIHOOD","TESDA","JOB_SEEKERS","JOB_REFERRALS","CDSP","ARTA","GIP","OFW","SPES","JOB_FAIRS"]);
     const active=resolveContext(original.user.id,{...original.profile,accountStatus:"ACTIVE"},{...original.role,isSystem:true},original.permissions,original.programs);
-    assert.deepEqual(active.programs,["TUPAD","LIVELIHOOD","TESDA","JOB_SEEKERS","JOB_REFERRALS","CDSP","ARTA","GIP"]);
+    assert.deepEqual(active.programs,["TUPAD","LIVELIHOOD","TESDA","CDSP","ARTA","GIP"]);
     assert.equal(canPerformProgramOperation(active,"LIVELIHOOD","livelihood.view"),true);
     assert.equal(canPerformProgramOperation(active,"GIP","gip.view"),true);
     assert.equal(hasPermission(active,"gip.create"),false);assert.equal(hasPermission(active,"users.create"),false);

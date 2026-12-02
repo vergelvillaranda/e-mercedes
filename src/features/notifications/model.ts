@@ -6,8 +6,6 @@ export const NOTIFICATION_DESTINATIONS = {
   LIVELIHOOD: { href: "/programs/livelihood", label: "Livelihood" },
   OFW: { href: "/programs/ofw", label: "OFW Assistance" },
   TESDA: { href: "/programs/tesda", label: "TESDA" },
-  JOB_SEEKERS: { href: "/job-seekers", label: "Job Seekers" },
-  JOB_REFERRALS: { href: "/job-referrals", label: "Job Referrals" },
   CDSP: { href: "/cdsp", label: "CDSP" }, GIP: { href: "/gip", label: "GIP" },
   ARTA: { href: "/arta", label: "ARTA" }, CALENDAR: { href: "/calendar", label: "Calendar" },
 } as const;

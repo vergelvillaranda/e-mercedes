@@ -15,13 +15,13 @@ import {handleSearchRequest} from "../../src/features/search/transport.server";
 const context=dashboardContext(), origin="http://127.0.0.1:4318";
 const request=(input:unknown,headers:Record<string,string>={})=>new Request(origin+"/search/query",{method:"POST",headers:{Origin:origin,Host:"127.0.0.1:4318","Content-Type":"application/json",...headers},body:JSON.stringify(input)});
 
-test("ten adapters match canonical module read routes and carry no business write policy",()=>{
-  assert.equal(SEARCH_MODULES.length,10);assert.deepEqual(SYNTHETIC_SEARCH_PROVIDERS.map(p=>p.module.program),SEARCH_MODULES.map(m=>m.program));
+test("eight active adapters match canonical module read routes and carry no business write policy",()=>{
+  assert.equal(SEARCH_MODULES.length,8);assert.deepEqual(SYNTHETIC_SEARCH_PROVIDERS.map(p=>p.module.program),SEARCH_MODULES.map(m=>m.program));
   assert.equal(normalizeSearchQuery("  ＤＥＭＯＮＳＴＲＡＴＩＯＮ   Student  "),"demonstration student");
 });
 test("multi-module search returns minimized bounded results and authorized counts",async()=>{
   const page=await searchSyntheticRecords(context,{query:"Demonstration",pageSize:50});
-  assert.equal(page.total,240);assert.equal(page.results.length,50);assert.equal(page.source,"synthetic");
+  assert.equal(page.total,192);assert.equal(page.results.length,50);assert.equal(page.source,"synthetic");
   assert.deepEqual([...new Set(page.results.map(row=>row.module))],["TUPAD","SPES","LIVELIHOOD"]);
   for(const row of page.results)assert.deepEqual(Object.keys(row).sort(),["href","key","label","module","status","summary","title"]);
   assert.doesNotMatch(JSON.stringify(page),/sourceFile|contact|birthdate|tupadId|00000000-|demo-tupad-|5700/);
@@ -36,8 +36,8 @@ test("normalized NFKC/case/whitespace matching is stable",async()=>{
 });
 test("server pagination crosses provider boundaries without duplicates or omissions",async()=>{
   const keys:string[]=[];
-  for(let page=1;page<=24;page++){const result=await searchSyntheticRecords(context,{query:"demonstration",page,pageSize:10});assert.equal(result.total,240);keys.push(...result.results.map(row=>row.key));}
-  assert.equal(keys.length,240);assert.equal(new Set(keys).size,240);
+  for(let page=1;page<=20;page++){const result=await searchSyntheticRecords(context,{query:"demonstration",page,pageSize:10});assert.equal(result.total,192);keys.push(...result.results.map(row=>row.key));}
+  assert.equal(keys.length,192);assert.equal(new Set(keys).size,192);
   assert.deepEqual((await searchSyntheticRecords(context,{query:"demonstration",page:10000})).results,[]);
 });
 test("empty queries do not invoke any adapter or enumerate records",async()=>{
@@ -51,7 +51,7 @@ for(const query of ["%","_",".*","' OR 1=1 --","<img src=x onerror=alert(1)>",".
 for(const {key} of SYSTEM_ROLES)test(`actual grants and assignment boundaries for ${key}`,async()=>{
   const ctx=dashboardContext(key,["SPES"]),modules=getSearchModules(ctx);
   assert.deepEqual(modules.map(m=>m.program),key==="SUPER_ADMIN"?SEARCH_MODULES.map(m=>m.program):["SPES"]);
-  const result=await searchSyntheticRecords(ctx,{query:"demonstration",pageSize:50});assert.equal(result.total,key==="SUPER_ADMIN"?240:24);
+  const result=await searchSyntheticRecords(ctx,{query:"demonstration",pageSize:50});assert.equal(result.total,key==="SUPER_ADMIN"?192:24);
   const revoked={...ctx,permissions:["search.use"] as const};assert.deepEqual(getSearchModules(revoked),[]);
   assert.equal((await searchSyntheticRecords(revoked,{query:"demonstration"})).total,0);
 });

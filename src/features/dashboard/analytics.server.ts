@@ -7,8 +7,6 @@ import { SPES_DEMO_RECORDS } from "@/features/spes/demo-data.server";
 import { LIVELIHOOD_DEMO_RECORDS } from "@/features/livelihood/demo-data.server";
 import { OFW_DEMO_RECORDS } from "@/features/ofw/demo-data.server";
 import { TESDA_DEMO_RECORDS } from "@/features/tesda/demo-data.server";
-import { JOB_SEEKERS_DEMO_RECORDS } from "@/features/job-seekers/demo-data.server";
-import { JOB_REFERRALS_DEMO_RECORDS } from "@/features/job-referrals/demo-data.server";
 import { CDSP_DEMO_RECORDS } from "@/features/cdsp/demo-data.server";
 import { GIP_DEMO_RECORDS } from "@/features/gip/demo-data.server";
 import { ARTA_DEMO_RECORDS } from "@/features/arta/demo-data.server";
@@ -35,8 +33,6 @@ const SOURCES: readonly Source[] = [
   source("LIVELIHOOD", "application records", ["Project type"], () => LIVELIHOOD_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.dateFiled, groups: [r.projectType], amount: r.assistanceAmount })), { dateBasis: "Date Filed", money: "Recorded assistance amount" }),
   source("OFW", "assistance records", ["Destination country", "Recruitment agency"], () => OFW_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: null, groups: [r.destinationCountry, r.recruitmentAgency] }))),
   source("TESDA", "training records", ["Course", "Training provider"], () => TESDA_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: null, groups: [r.course, r.trainingProvider] }))),
-  source("JOB_SEEKERS", "registration records", ["Skill/field"], () => JOB_SEEKERS_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.dateRegistered, groups: [r.skillField] })), { dateBasis: "Date Registered" }),
-  source("JOB_REFERRALS", "referral records", ["Employer", "Position"], () => JOB_REFERRALS_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.dateIssued, groups: [r.employer, r.position] })), { dateBasis: "Date Issued" }),
   source("CDSP", "activity records", ["Activity"], () => CDSP_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.activityDate, groups: [r.activity], amount: r.budget })), { dateBasis: "Date", money: "Recorded budget" }),
   source("GIP", "internship records", ["Assigned office"], () => GIP_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.startDate, groups: [r.assignedOffice], amount: r.monthlyAllowance })), { dateBasis: "Start Date", money: "Recorded monthly allowance" }),
   source("ARTA", "transaction records", ["Service/transaction"], () => ARTA_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.reportingMonth, groups: [r.serviceTransaction], target: r.targetProcessingDays, actual: r.actualDays })), { dateBasis: "Reporting Month" }),
@@ -58,7 +54,7 @@ export function summarizeProgram(source: Source, rows: readonly AnalyticsRow[], 
     panel(`group-${index}`, `${label} breakdown`, index === 0 && ["TUPAD", "CDSP", "GIP"].includes(definition.program) ? "bar" : "horizontal", label,
       countGroups(filtered.map(row => row.groups[index])), "Counts of records, not unique beneficiaries. Missing values remain Not recorded.", filtered.filter(row => !row.groups[index]).length);
   });
-  panel("monthly", dateBasis ? `${dateBasis} trend` : "Monthly activity", definition.program === "JOB_SEEKERS" ? "line" : "area", dateBasis ?? "No reliable date field",
+  panel("monthly", dateBasis ? `${dateBasis} trend` : "Monthly activity", "area", dateBasis ?? "No reliable date field",
     countGroups(filtered.map(row => analyticsMonth(row.date)).filter((month): month is string => month !== null)),
     "Grouped by the recorded date only; not inferred activity, deployment, payment or certification dates.", missing,
     dateBasis ? undefined : definition.program === "TUPAD" ? "Batch/period is free text, not a reliable month. No participation date is defined." : definition.program === "TESDA" ? "Schedule is free text, not an approved dated training calendar." : "No reliable reporting-date field is defined for this module.");

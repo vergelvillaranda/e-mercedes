@@ -8,7 +8,7 @@ import { AccessError } from "../../src/lib/auth/policy";
 import { dashboardContext } from "./fixtures";
 
 const all = () => getAnalyticsSnapshot(dashboardContext(), true);
-const sampleCounts = { JOB_FAIRS: 0, TUPAD: 24, SPES: 12, LIVELIHOOD: 8, OFW: 6, TESDA: 10, JOB_SEEKERS: 18, JOB_REFERRALS: 9, CDSP: 4, GIP: 5, ARTA: 7 };
+const sampleCounts = { JOB_FAIRS: 0, TUPAD: 24, SPES: 12, LIVELIHOOD: 8, OFW: 6, TESDA: 10, JOB_SEEKERS: 0, JOB_REFERRALS: 0, CDSP: 4, GIP: 5, ARTA: 7 };
 for (const definition of REPORT_PROGRAMS) {
   test(`${definition.program}: recorded status labels and counts use the canonical module fixtures`, () => {
     const program = all().programs.find(item => item.program === definition.program)!;
@@ -58,9 +58,9 @@ test("date-only grouping rejects invalid dates and never treats years, schedules
 test("cross-program aggregation labels records, not unique people, hiring rates or outcomes", () => {
   const snapshot = all(), trend = supportedTrend(snapshot.programs);
   assert.match(trend.unit, /not unique people/); assert.match(trend.description, /not people served/);
-  assert.ok(trend.data.state === "available"); assert.deepEqual(trend.data.value, [{ label: "2026-01", value: 39 }, { label: "2026-02", value: 6 }]);
-  assert.equal(snapshot.programs.reduce((sum, program) => sum + (program.total ?? 0), 0), 103);
-  assert.deepEqual(snapshot.periods, ["2026-01", "2026-02"]);
+  assert.ok(trend.data.state === "available"); assert.deepEqual(trend.data.value, [{ label: "2026-01", value: 20 }]);
+  assert.equal(snapshot.programs.reduce((sum, program) => sum + (program.total ?? 0), 0), 76);
+  assert.deepEqual(snapshot.periods, ["2026-01"]);
 });
 test("ARTA comparisons preserve recorded zeroes, complete pairs and explicit recorded statuses", () => {
   const program = all().programs.find(item => item.program === "ARTA")!, panel = program.panels.find(item => item.key === "processing")!;

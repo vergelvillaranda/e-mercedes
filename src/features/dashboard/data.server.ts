@@ -17,14 +17,13 @@ export function getDashboardSnapshot(context: AuthorizationContext, mode: unknow
   if (!isReportingMonth(period)) throw new Error("INVALID_REPORTING_MONTH");
   const demo = mode === "demonstration";
   const analytics = getAnalyticsSnapshot(context, demo, analyticsPeriod);
-  const allowed = PROGRAM_KEYS.filter(program => program!=="JOB_FAIRS" && canPerformProgramOperation(context, program, `${program.toLowerCase()}.view` as Parameters<typeof canPerformProgramOperation>[2]));
+  const allowed = PROGRAM_KEYS.filter(program => !["JOB_FAIRS", "JOB_SEEKERS", "JOB_REFERRALS"].includes(program)
+    && canPerformProgramOperation(context, program, `${program.toLowerCase()}.view` as Parameters<typeof canPerformProgramOperation>[2]));
   const core: Statistic[] = [], special: Statistic[] = [];
   function metric(target: Statistic[], key: string, label: string, program?: ProgramKey, reason = "Approved definitions and authorized database sources are not connected.", unit: "count" | "percent" = "count") {
     if (!program || allowed.includes(program)) target.push({ key, label, unit, data: unavailable(reason) });
   }
-  metric(core, "job-seekers", "Total Job Seekers", "JOB_SEEKERS");
   metric(core, "vacancies", "Active Vacancies", undefined, "Pending business definition and approved vacancy source. Referrals are not vacancies.");
-  metric(core, "referrals", "Pending Referrals", "JOB_REFERRALS");
   metric(core, "tupad", "TUPAD Applicants (current month)", "TUPAD");
   metric(core, "arta", "ARTA Compliance Percentage", "ARTA", "Pending approved compliance formula, denominator, reporting period and source.", "percent");
   metric(core, "livelihood", "Livelihood Pending", "LIVELIHOOD");

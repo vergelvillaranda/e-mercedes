@@ -14,7 +14,7 @@ test("approved reference treatment has visible translucent glass and a Winery si
 test("reference composition only reuses authorized aggregate DTOs, retaining source caveats and accessible chart alternatives", () => {
   const overview = readFileSync("src/features/dashboard/analytics-overview.tsx", "utf8"), panel = readFileSync("src/features/dashboard/analytics-panel.tsx", "utf8");
   assert.match(overview, /title: "Authorized program comparison", kind: "donut"/);
-  assert.match(overview, /programs\.find\(program => program.program === "JOB_SEEKERS"\)/);
+  assert.doesNotMatch(overview, /JOB_SEEKERS|JOB_REFERRALS|Job Seekers|Job Referrals/);
   assert.doesNotMatch(overview, /demo-data|fetch\(|getDatabase|createClient|localStorage|sessionStorage/);
   assert.match(panel, /Source & interpretation/); assert.match(panel, /<caption/); assert.match(panel, /Sample records/);
   assert.match(panel, /points\.slice\(0, limit\)/); assert.match(panel, /all \{points.length\} are in the data table/);

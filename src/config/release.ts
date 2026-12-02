@@ -23,14 +23,13 @@ const releaseRoutes = new Set([
   "/reports", "/reports/preview", "/reports/export", "/programs/tupad",
   "/programs/tupad/beneficiaries", "/programs/tupad/applicants",
   "/programs/tupad/beneficiaries/export", "/programs/tupad/applicants/export",
-  "/programs/livelihood", "/programs/tesda", "/job-seekers",
-  "/job-referrals", "/cdsp", "/arta",
+  "/programs/livelihood", "/programs/tesda", "/cdsp", "/arta",
 ]);
 const demoProgramPermissionPrefixes = [
-  "livelihood.", "tesda.", "job_seekers.", "job_referrals.", "cdsp.", "arta.",
+  "livelihood.", "tesda.", "cdsp.", "arta.",
 ];
 const demoProgramKeys: readonly ProgramKey[] = [
-  "LIVELIHOOD", "TESDA", "JOB_SEEKERS", "JOB_REFERRALS", "CDSP", "ARTA",
+  "LIVELIHOOD", "TESDA", "CDSP", "ARTA",
 ];
 
 export function isGipNavigationEnabled(environment:Record<string,string|undefined>=process.env){return environment.GIP_NAVIGATION_ENABLED==='true';}

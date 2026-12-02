@@ -17,7 +17,7 @@ export function searchServerSource() {
       if(["./service.server","./providers.server"].includes(name))return load(path.resolve("src/features/search",name+".ts"));
       if(/^@\/features\/(tupad|spes|livelihood|ofw|tesda|job-seekers|job-referrals|cdsp|gip|arta)\/demo-data\.server$/.test(name))return load(path.resolve("src",name.slice(2)+".ts"));
       if(name==="./demo-records")return requireForTest(path.resolve(path.dirname(filename),"demo-records.ts"));
-      const safe:Record<string,string>={"@/config/release":"src/config/release.ts","./model":"src/features/search/model.ts","@/lib/auth/policy":"src/lib/auth/policy.ts","@/lib/auth/routes":"src/lib/auth/routes.ts"};
+      const safe:Record<string,string>={"@/config/release":"src/config/release.ts","./model":"src/features/search/model.ts","@/lib/auth/policy":"src/lib/auth/policy.ts","@/lib/auth/routes":"src/lib/auth/routes.ts","@/features/ofw-registry/access":"src/features/ofw-registry/access.ts"};
       if(!safe[name])throw new Error("SEARCH_TEST_IMPORT_REFUSED");
       return requireForTest(path.resolve(safe[name]));
     },loaded,loaded.exports);

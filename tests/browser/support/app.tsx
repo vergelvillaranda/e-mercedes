@@ -38,17 +38,9 @@ import { ArtaWorkspace } from "../../../src/features/arta/arta-workspace";
 import { CdspWorkspace } from "../../../src/features/cdsp/cdsp-workspace";
 import { OfwWorkspace } from "../../../src/features/ofw/ofw-workspace";
 import { TesdaWorkspace } from "../../../src/features/tesda/tesda-workspace";
-import { JobSeekerWorkspace } from "../../../src/features/job-seekers/job-seeker-workspace";
-import { JobReferralWorkspace } from "../../../src/features/job-referrals/job-referral-workspace";
 import TesdaError from "../../../src/app/(workspace)/programs/tesda/error";
-import JobSeekerError from "../../../src/app/(workspace)/job-seekers/error";
-import JobReferralError from "../../../src/app/(workspace)/job-referrals/error";
 import type { TesdaDemoRecord } from "../../../src/features/tesda/demo-records";
-import type { JobSeekerDemoRecord } from "../../../src/features/job-seekers/demo-records";
-import type { JobReferralDemoRecord } from "../../../src/features/job-referrals/demo-records";
 import type { TesdaDemoCapabilities } from "../../../src/features/tesda/demo-capabilities";
-import type { JobSeekerDemoCapabilities } from "../../../src/features/job-seekers/demo-capabilities";
-import type { JobReferralDemoCapabilities } from "../../../src/features/job-referrals/demo-capabilities";
 import OfwError from "../../../src/app/(workspace)/programs/ofw/error";
 import type { OfwDemoRecord } from "../../../src/features/ofw/demo-records";
 import type { OfwDemoCapabilities } from "../../../src/features/ofw/demo-capabilities";
@@ -98,11 +90,7 @@ const cdspCapabilities: CdspDemoCapabilities = JSON.parse(document.getElementByI
 const ofwRecords: readonly OfwDemoRecord[] = JSON.parse(document.getElementById("r03-ofw-records")?.textContent || "[]");
 const ofwCapabilities: OfwDemoCapabilities = JSON.parse(document.getElementById("r03-ofw-capabilities")?.textContent || '{"view":false,"create":false,"update":false}');
 const tesdaRecords: readonly TesdaDemoRecord[] = JSON.parse(document.getElementById("r03-tesda-records")?.textContent || "[]");
-const jobSeekerRecords: readonly JobSeekerDemoRecord[] = JSON.parse(document.getElementById("r03-job-seekers-records")?.textContent || "[]");
-const jobReferralRecords: readonly JobReferralDemoRecord[] = JSON.parse(document.getElementById("r03-job-referrals-records")?.textContent || "[]");
 const tesdaCapabilities: TesdaDemoCapabilities = JSON.parse(document.getElementById("r03-tesda-capabilities")?.textContent || '{"view":false,"create":false,"update":false}');
-const jobSeekerCapabilities: JobSeekerDemoCapabilities = JSON.parse(document.getElementById("r03-job-seekers-capabilities")?.textContent || '{"view":false,"create":false,"update":false}');
-const jobReferralCapabilities: JobReferralDemoCapabilities = JSON.parse(document.getElementById("r03-job-referrals-capabilities")?.textContent || '{"view":false,"create":false,"update":false}');
 createRoot(boot).render(view==="dashboard-components"?<DashboardComponentsFixture/>:view==="dashboard"&&(dashboardSnapshot||new URLSearchParams(location.search).has("loading")||new URLSearchParams(location.search).has("error"))?<main className="page-container">{new URLSearchParams(location.search).has("loading")?<DashboardLoading/>:new URLSearchParams(location.search).has("error")?<DashboardError reset={()=>{location.search="";}}/>:<DashboardWorkspace snapshot={dashboardSnapshot!}/>}<nav aria-label="Synthetic fixture program navigation">{dashboardSnapshot?.core.some(metric=>metric.key==="tupad")&&<a href="/programs/tupad" className="text-primary underline">TUPAD demonstration workspace</a>}</nav><Button className="mt-5" onClick={()=>void logout()}>Sign out</Button></main>:view === "tupad" ? <main className="page-container"><TupadWorkspace records={records} capabilities={capabilities} /></main> :
   view === "search" ? <><Topbar pathname="/search" mobileTrigger={null} user={{fullName:"Fictional Search Operator",username:"search.synthetic",roleName:"Synthetic fixture"}} allowedHrefs={["/search"]}/><main className="page-container">{new URLSearchParams(location.search).has("loading") ? <SearchLoading/> : new URLSearchParams(location.search).has("error") ? <SearchError reset={()=>{location.search="";}}/> : <SearchWorkspace modules={searchModules}/>}</main></> :
   view === "settings" ? <><Topbar pathname="/administration/settings" mobileTrigger={null} user={{fullName:"Fictional Settings Operator",username:"settings.synthetic",roleName:"Synthetic fixture"}} allowedHrefs={["/administration/settings"]}/><main className="page-container">{new URLSearchParams(location.search).has("loading")?<SettingsLoading/>:new URLSearchParams(location.search).has("error")?<SettingsError reset={()=>{location.search="";}}/>:<SettingsWorkspace/>}</main></> :
@@ -112,8 +100,6 @@ createRoot(boot).render(view==="dashboard-components"?<DashboardComponentsFixtur
   view === "calendar" ? <main className="page-container">{new URLSearchParams(location.search).has("loading") ? <CalendarLoading/> : new URLSearchParams(location.search).has("error") ? <CalendarError reset={()=>{ location.search=""; }}/> : calendarSnapshot ? <CalendarWorkspace {...calendarSnapshot}/> : <p role="alert">Calendar unavailable.</p>}</main> :
   view === "spes" ? <main className="page-container"><SpesWorkspace records={spesRecords} capabilities={spesCapabilities} /></main> :
   view === "tesda" ? <main className="page-container">{new URLSearchParams(location.search).has("loading") ? <RecordsLoading label="Loading TESDA records" /> : new URLSearchParams(location.search).has("error") ? <TesdaError reset={() => { location.search = ""; }} /> : <TesdaWorkspace records={tesdaRecords} capabilities={tesdaCapabilities} />}</main> :
-  view === "job-seekers" ? <main className="page-container">{new URLSearchParams(location.search).has("loading") ? <RecordsLoading label="Loading Job Seekers records" /> : new URLSearchParams(location.search).has("error") ? <JobSeekerError reset={() => { location.search = ""; }} /> : <JobSeekerWorkspace records={jobSeekerRecords} capabilities={jobSeekerCapabilities} />}</main> :
-  view === "job-referrals" ? <main className="page-container">{new URLSearchParams(location.search).has("loading") ? <RecordsLoading label="Loading Job Referrals records" /> : new URLSearchParams(location.search).has("error") ? <JobReferralError reset={() => { location.search = ""; }} /> : <JobReferralWorkspace records={jobReferralRecords} capabilities={jobReferralCapabilities} />}</main> :
   view === "ofw" ? <main className="page-container">{new URLSearchParams(location.search).has("loading") ? <RecordsLoading label="Loading OFW records" /> : new URLSearchParams(location.search).has("error") ? <OfwError reset={() => { location.search = ""; }} /> : <OfwWorkspace records={ofwRecords} capabilities={ofwCapabilities} />}</main> :
   view === "livelihood" ? <main className="page-container">{new URLSearchParams(location.search).has("loading") ? <RecordsLoading label="Loading Livelihood records" /> : new URLSearchParams(location.search).has("error") ? <LivelihoodError reset={() => { location.search = ""; }} /> : <LivelihoodWorkspace records={livelihoodRecords} capabilities={livelihoodCapabilities} />}</main> :
   view === "gip" ? <main className="page-container">{new URLSearchParams(location.search).has("loading") ? <RecordsLoading label="Loading GIP records" /> : new URLSearchParams(location.search).has("error") ? <GipError reset={() => { location.search = ""; }} /> : <GipWorkspace records={gipRecords} capabilities={gipCapabilities} />}</main> :
@@ -141,7 +127,5 @@ createRoot(boot).render(view==="dashboard-components"?<DashboardComponentsFixtur
     {view !== "denied" && <a href="/cdsp" className="text-primary underline">CDSP demonstration workspace</a>}
     {view !== "denied" && <a href="/programs/ofw" className="text-primary underline">OFW demonstration workspace</a>}
     {view !== "denied" && <a href="/programs/tesda" className="text-primary underline">TESDA demonstration workspace</a>}
-    {view !== "denied" && <a href="/job-seekers" className="text-primary underline">Job Seekers demonstration workspace</a>}
-    {view !== "denied" && <a href="/job-referrals" className="text-primary underline">Job Referrals demonstration workspace</a>}
     <Button onClick={() => void logout()}>Sign out</Button>
   </main>);

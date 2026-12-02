@@ -158,11 +158,14 @@ for (const state of ["empty", "loading", "error"]) test(`advanced chart ${state}
   await expect(page.locator('[data-chart-kind]')).toHaveCount(0);
   await expect(page.getByText(state === "empty" ? "No records" : state === "loading" ? "Loading data…" : "Data could not be displayed", { exact: true })).toBeVisible();
 });
-test("advanced dashboard module switching, date sources, keyboard chart and reduced-motion layout", async ({ page }) => {
-  await demo(page); await page.getByText("Filters & reporting period", { exact: true }).click(); await page.getByLabel("Module filter", { exact: true }).selectOption("JOB_SEEKERS");
-  await expect(page.getByRole("heading", { name: "Job Seekers analytics", exact: true })).toBeVisible();
-  await page.getByText("Additional Job Seekers analytics", { exact: true }).click();
-  const chart = page.locator('[data-chart-kind="line"] .recharts-surface'); await chart.focus(); await page.keyboard.press("ArrowRight"); await expect(chart).toBeFocused();
+test("advanced dashboard exposes only active modules and retains dated charts", async ({ page }) => {
+  await demo(page); await page.getByText("Filters & reporting period", { exact: true }).click();
+  const modules = page.getByLabel("Module filter", { exact: true });
+  await expect(modules.locator("option").filter({ hasText: /Job Seekers|Job Referrals/ })).toHaveCount(0);
+  await modules.selectOption("LIVELIHOOD");
+  await expect(page.getByRole("heading", { name: "Livelihood analytics", exact: true })).toBeVisible();
+  await page.getByText("Additional Livelihood analytics", { exact: true }).click();
+  const chart = page.locator('[data-chart-kind="area"] .recharts-surface'); await chart.focus(); await page.keyboard.press("ArrowRight"); await expect(chart).toBeFocused();
   await page.getByLabel("Module filter", { exact: true }).selectOption("SPES");
   await expect(page.getByRole("region", { name: "Program analytics detail" })).toContainText("No reliable reporting-date field");
   await page.emulateMedia({ reducedMotion: "reduce" }); await page.setViewportSize({ width: 375, height: 900 });

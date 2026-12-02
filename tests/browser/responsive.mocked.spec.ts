@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 const origin = "http://127.0.0.1:4318";
-const routes = ["/dashboard?mode=demonstration", "/programs/tupad", "/programs/spes", "/programs/livelihood", "/programs/ofw", "/programs/tesda", "/job-seekers", "/job-referrals", "/cdsp", "/gip", "/arta", "/calendar", "/search", "/reports", "/profile", "/administration/settings", "/administration/users"];
-for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) test(`all seventeen synthetic workspaces fit ${width}px without losing controls`, async ({ page, context, request }) => {
+const routes = ["/dashboard?mode=demonstration", "/programs/tupad", "/programs/spes", "/programs/livelihood", "/programs/ofw", "/programs/tesda", "/cdsp", "/gip", "/arta", "/calendar", "/search", "/reports", "/profile", "/administration/settings", "/administration/users"];
+for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) test(`all active workspaces fit ${width}px without losing controls`, async ({ page, context, request }) => {
   expect(await (await request.get("/__r03/health")).json()).toEqual({ r03SyntheticOnly: true, auth: "mocked", database: "memory", nextWireProtocol: false });
   await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await page.emulateMedia({ reducedMotion: "reduce" }); await page.setViewportSize({ width, height: 900 });

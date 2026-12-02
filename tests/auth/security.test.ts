@@ -88,7 +88,7 @@ test("context exposes minimized identity, not tokens or provider metadata", () =
 });
 test("all navigation routes use canonical rules; every program has a scope", () => {
   // Historical and SPES leaf directories are guarded routes, not sidebar items.
-  assert.equal(navigationItems.length + 3, Object.keys(protectedRoutes).length);
+  assert.equal(navigationItems.length + 5, Object.keys(protectedRoutes).length);
   for (const item of navigationItems) {
     assert.equal(item.requiredPermission, protectedRoutes[item.href]?.permission);
     assert.ok(PERMISSION_KEYS.includes(protectedRoutes[item.href].permission));

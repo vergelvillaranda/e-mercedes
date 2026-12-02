@@ -20,11 +20,7 @@ import { getCdspDemoCapabilities } from "../../../src/features/cdsp/demo-capabil
 import type { OfwDemoRecord } from "../../../src/features/ofw/demo-records";
 import { getOfwDemoCapabilities } from "../../../src/features/ofw/demo-capabilities";
 import type { TesdaDemoRecord } from "../../../src/features/tesda/demo-records";
-import type { JobSeekerDemoRecord } from "../../../src/features/job-seekers/demo-records";
-import type { JobReferralDemoRecord } from "../../../src/features/job-referrals/demo-records";
 import { getTesdaDemoCapabilities } from "../../../src/features/tesda/demo-capabilities";
-import { getJobSeekerDemoCapabilities } from "../../../src/features/job-seekers/demo-capabilities";
-import { getJobReferralDemoCapabilities } from "../../../src/features/job-referrals/demo-capabilities";
 import type { AuthorizationContext } from "../../../src/lib/auth/types";
 import { dashboardServerSource } from "../../dashboard/source";
 import { calendarServerSource } from "../../calendar/source";
@@ -42,7 +38,7 @@ const requireForFixture=createRequire(import.meta.url);
 const { ResponseCookies }=requireForFixture("next/dist/server/web/spec-extension/cookies");
 // Load the actual synthetic-only server fixture without making React's client
 // fixture use react-server conditions. Stub the import marker, not data/Auth/DB.
-function loadProgramFixtures<T>(program: "tupad" | "spes" | "livelihood" | "ofw" | "tesda" | "job-seekers" | "job-referrals" | "cdsp" | "gip" | "arta", exportName: string): readonly T[] {
+function loadProgramFixtures<T>(program: "tupad" | "spes" | "livelihood" | "ofw" | "tesda" | "cdsp" | "gip" | "arta", exportName: string): readonly T[] {
   const filename=path.resolve(`src/features/${program}/demo-data.server.ts`);
   const output=ts.transpileModule(readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const loaded={exports:{} as Record<string, readonly T[]>};
@@ -71,8 +67,6 @@ const artaRecords=loadProgramFixtures<ArtaDemoRecord>("arta", "ARTA_DEMO_RECORDS
 const cdspRecords=loadProgramFixtures<CdspDemoRecord>("cdsp", "CDSP_DEMO_RECORDS");
 const ofwRecords=loadProgramFixtures<OfwDemoRecord>("ofw", "OFW_DEMO_RECORDS");
 const tesdaRecords=loadProgramFixtures<TesdaDemoRecord>("tesda", "TESDA_DEMO_RECORDS");
-const jobSeekerRecords=loadProgramFixtures<JobSeekerDemoRecord>("job-seekers", "JOB_SEEKERS_DEMO_RECORDS");
-const jobReferralRecords=loadProgramFixtures<JobReferralDemoRecord>("job-referrals", "JOB_REFERRALS_DEMO_RECORDS");
 const fixtures=new Map<string,ReturnType<typeof createOfflineHarness>>();
 function cookies(request:IncomingMessage){return new Map((request.headers.cookie||"").split(";").map(x=>x.trim()).filter(Boolean).map(x=>{const at=x.indexOf("=");return [x.slice(0,at),x.slice(at+1)] as const;}));}
 function fixture(request:IncomingMessage,response:ServerResponse){
@@ -93,6 +87,7 @@ const server=createServer(async(request,response)=>{
   try{
     if(request.headers.host!=="127.0.0.1:4318"){json(response,{error:"Local fixture only"},403);return;}
     const url=new URL(request.url||"/",localOrigin);
+    if(url.pathname==="/job-seekers"||url.pathname==="/job-referrals"){json(response,{error:"Not found"},404);return;}
     if(offlineBoundaryViolationCount()){json(response,{error:"Offline boundary violation"},503);return;}
     if(url.pathname==="/__r03/health"){json(response,{r03SyntheticOnly:true,auth:"mocked",database:"memory",nextWireProtocol:false});return;}
     if(url.pathname==="/__r03/script.js"){response.writeHead(200,{"Content-Type":"application/javascript"});response.end(assets.script);return;}
@@ -117,8 +112,6 @@ const server=createServer(async(request,response)=>{
       if(selected.assignedCdsp===true)safe.programs=[...safe.programs,"CDSP"];
       if(selected.assignedOfw===true)safe.programs=[...safe.programs,"OFW"];
       if(selected.assignedTesda===true)safe.programs=[...safe.programs,"TESDA"];
-      if(selected.assignedJobSeeker===true)safe.programs=[...safe.programs,"JOB_SEEKERS"];
-      if(selected.assignedJobReferral===true)safe.programs=[...safe.programs,"JOB_REFERRALS"];
       if(selected.noDashboard===true)safe.grants=["calendar.view"];
       if(selected.noSearch===true)safe.grants=["dashboard.view"];
       if(selected.noReports===true)safe.grants=["dashboard.view"];
@@ -143,12 +136,6 @@ const server=createServer(async(request,response)=>{
       if(selected.noTesda===true)safe.grants=["dashboard.view","tupad.view","spes.view","livelihood.view","ofw.view"];
       if(selected.noTesda===true)safe.grants=["dashboard.view","tupad.view","spes.view","gip.view","ofw.view"];
       if(selected.noTesda===true)safe.grants=["dashboard.view","tupad.view","spes.view","cdsp.view","ofw.view"];
-      if(selected.noJobSeeker===true)safe.grants=["dashboard.view","tupad.view","spes.view","livelihood.view","ofw.view","tesda.view"];
-      if(selected.noJobSeeker===true)safe.grants=["dashboard.view","tupad.view","spes.view","gip.view","ofw.view","tesda.view"];
-      if(selected.noJobSeeker===true)safe.grants=["dashboard.view","tupad.view","spes.view","cdsp.view","ofw.view","tesda.view"];
-      if(selected.noJobReferral===true)safe.grants=["dashboard.view","tupad.view","spes.view","livelihood.view","ofw.view","tesda.view"];
-      if(selected.noJobReferral===true)safe.grants=["dashboard.view","tupad.view","spes.view","gip.view","ofw.view","tesda.view"];
-      if(selected.noJobReferral===true)safe.grants=["dashboard.view","tupad.view","spes.view","cdsp.view","ofw.view","tesda.view"];
       if(selected.noTupadCreate===true||selected.noTupadUpdate===true)
         safe.grants=h.catalog.DEFAULT_ROLE_PERMISSIONS[safe.role!].filter(key => !(selected.noTupadCreate===true&&key==="tupad.create")&&!(selected.noTupadUpdate===true&&key==="tupad.update"));
       if(selected.noSpesCreate===true||selected.noSpesUpdate===true)
@@ -165,10 +152,6 @@ const server=createServer(async(request,response)=>{
         safe.grants=(safe.grants??h.catalog.DEFAULT_ROLE_PERMISSIONS[safe.role!]).filter(key => !(selected.noOfwCreate===true&&key==="ofw.create")&&!(selected.noOfwUpdate===true&&key==="ofw.update"));
       if(selected.noTesdaCreate===true||selected.noTesdaUpdate===true)
         safe.grants=(safe.grants??h.catalog.DEFAULT_ROLE_PERMISSIONS[safe.role!]).filter(key => !(selected.noTesdaCreate===true&&key==="tesda.create")&&!(selected.noTesdaUpdate===true&&key==="tesda.update"));
-      if(selected.noJobSeekerCreate===true||selected.noJobSeekerUpdate===true)
-        safe.grants=(safe.grants??h.catalog.DEFAULT_ROLE_PERMISSIONS[safe.role!]).filter(key => !(selected.noJobSeekerCreate===true&&key==="job_seekers.create")&&!(selected.noJobSeekerUpdate===true&&key==="job_seekers.update"));
-      if(selected.noJobReferralCreate===true||selected.noJobReferralUpdate===true)
-        safe.grants=(safe.grants??h.catalog.DEFAULT_ROLE_PERMISSIONS[safe.role!]).filter(key => !(selected.noJobReferralCreate===true&&key==="job_referrals.create")&&!(selected.noJobReferralUpdate===true&&key==="job_referrals.update"));
       Object.assign(h.state.scenario,safe);json(response,{configured:true});return;
     }
     if(url.pathname==="/__r03/login"&&request.method==="POST"){
@@ -246,8 +229,6 @@ const server=createServer(async(request,response)=>{
     let cdspCapabilities={view:false,create:false,update:false};
     let ofwCapabilities={view:false,create:false,update:false};
     let tesdaCapabilities={view:false,create:false,update:false};
-    let jobSeekerCapabilities={view:false,create:false,update:false};
-    let jobReferralCapabilities={view:false,create:false,update:false};
     if(url.pathname==="/login"){
       let active=false;
       try {active=!!(await h.runRequest("render","/login",()=>h.guards.requireActiveProfile())).result;}catch{/* Existing login-page blocked/anonymous presentation. */}
@@ -273,8 +254,6 @@ const server=createServer(async(request,response)=>{
       if(url.pathname==="/cdsp")cdspCapabilities=getCdspDemoCapabilities(access.result as AuthorizationContext);
       if(url.pathname==="/programs/ofw")ofwCapabilities=getOfwDemoCapabilities(access.result as AuthorizationContext);
       if(url.pathname==="/programs/tesda")tesdaCapabilities=getTesdaDemoCapabilities(access.result as AuthorizationContext);
-      if(url.pathname==="/job-seekers")jobSeekerCapabilities=getJobSeekerDemoCapabilities(access.result as AuthorizationContext);
-      if(url.pathname==="/job-referrals")jobReferralCapabilities=getJobReferralDemoCapabilities(access.result as AuthorizationContext);
       view=url.pathname==="/access-denied"?"denied":url.pathname==="/programs/tupad"?"tupad":url.pathname==="/programs/spes"?"spes":url.pathname==="/__r03/records-components"?"records-components":"dashboard";
       if(url.pathname==="/__r03/dashboard-components")view="dashboard-components";
       if(url.pathname==="/programs/livelihood")view="livelihood";
@@ -289,8 +268,6 @@ const server=createServer(async(request,response)=>{
       if(url.pathname==="/cdsp")view="cdsp";
       if(url.pathname==="/programs/ofw")view="ofw";
       if(url.pathname==="/programs/tesda")view="tesda";
-      if(url.pathname==="/job-seekers")view="job-seekers";
-      if(url.pathname==="/job-referrals")view="job-referrals";
     }
     response.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; frame-ancestors 'none'"});
     // Fixture transport only: expanded values follow the actual permission guard.
@@ -309,8 +286,6 @@ const server=createServer(async(request,response)=>{
     if(view==="cdsp")detailPayload=`<script type="application/json" id="r03-cdsp-records">${JSON.stringify(url.searchParams.has("empty")||url.searchParams.has("loading")||url.searchParams.has("error")?[]:cdspRecords).replace(/</g,"\\u003c")}</script><script type="application/json" id="r03-cdsp-capabilities">${JSON.stringify(cdspCapabilities)}</script>`;
     if(view==="ofw")detailPayload=`<script type="application/json" id="r03-ofw-records">${JSON.stringify(url.searchParams.has("empty")||url.searchParams.has("loading")||url.searchParams.has("error")?[]:ofwRecords).replace(/</g,"\\u003c")}</script><script type="application/json" id="r03-ofw-capabilities">${JSON.stringify(ofwCapabilities)}</script>`;
     if(view==="tesda")detailPayload=`<script type="application/json" id="r03-tesda-records">${JSON.stringify(url.searchParams.has("empty")||url.searchParams.has("loading")||url.searchParams.has("error")?[]:tesdaRecords).replace(/</g,"\\u003c")}</script><script type="application/json" id="r03-tesda-capabilities">${JSON.stringify(tesdaCapabilities)}</script>`;
-    if(view==="job-seekers")detailPayload=`<script type="application/json" id="r03-job-seekers-records">${JSON.stringify(url.searchParams.has("empty")||url.searchParams.has("loading")||url.searchParams.has("error")?[]:jobSeekerRecords).replace(/</g,"\\u003c")}</script><script type="application/json" id="r03-job-seekers-capabilities">${JSON.stringify(jobSeekerCapabilities)}</script>`;
-    if(view==="job-referrals")detailPayload=`<script type="application/json" id="r03-job-referrals-records">${JSON.stringify(url.searchParams.has("empty")||url.searchParams.has("loading")||url.searchParams.has("error")?[]:jobReferralRecords).replace(/</g,"\\u003c")}</script><script type="application/json" id="r03-job-referrals-capabilities">${JSON.stringify(jobReferralCapabilities)}</script>`;
     response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>e-PESO R03 synthetic fixture</title><link rel="stylesheet" href="/__r03/style.css"></head><body><div id="r03-root" data-view="${view}"></div>${detailPayload}<script src="/__r03/script.js" defer></script></body></html>`);
   }catch{json(response,{error:"Synthetic fixture unavailable"},503);}
 });
@@ -318,4 +293,4 @@ server.on("error",(error:NodeJS.ErrnoException)=>{const code=["EPERM","EACCES","
 server.listen(4318,"127.0.0.1",()=>process.stdout.write("R03_SYNTHETIC_FIXTURE_READY 127.0.0.1:4318\n"));
 for(const signal of ["SIGTERM","SIGINT"] as const)process.on(signal,()=>server.close(()=>process.exit(0)));
 }
-void main().catch(()=>{process.stderr.write("R03_FIXTURE_PREPARATION_FAILED\n");process.exitCode=1;});
+void main().catch((error:unknown)=>{process.stderr.write(`R03_FIXTURE_PREPARATION_FAILED ${error instanceof Error?error.message:"unknown error"}\n`);process.exitCode=1;});

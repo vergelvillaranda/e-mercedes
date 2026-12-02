@@ -3,7 +3,7 @@
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Files, GraduationCap, Send, UsersRound } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Files, GraduationCap, Handshake } from "lucide-react";
 import { MotionSurface } from "@/components/motion/surface";
 import type { ProgramKey } from "@/db/catalog";
 import { AnalyticsPanel } from "./analytics-panel";
@@ -13,9 +13,9 @@ import { illustrativeActivity, supportedTrend, type AnalyticsPanel as Panel, typ
 export function SyntheticKpis({ programs, period = "all" }: { programs: readonly ProgramAnalytics[]; period?: string }) {
   const known = programs.filter(program => program.total !== null), total = known.reduce((sum, program) => sum + program.total!, 0);
   const dated = known.reduce((sum, program) => sum + program.dated, 0);
-  const priority: readonly ProgramKey[] = ["TUPAD", "SPES", "JOB_SEEKERS", "JOB_REFERRALS"];
+  const priority: readonly ProgramKey[] = ["TUPAD", "SPES"];
   const cards = [...programs].sort((a, b) => (priority.indexOf(a.program) < 0 ? 4 : priority.indexOf(a.program)) - (priority.indexOf(b.program) < 0 ? 4 : priority.indexOf(b.program))).slice(0, 4);
-  const icons = [Files, GraduationCap, UsersRound, Send];
+  const icons = [Files, GraduationCap, BriefcaseBusiness, Handshake];
   return <section aria-label="Synthetic analytics summary">
     <div className="grid gap-3 min-[375px]:grid-cols-2 xl:grid-cols-4">{cards.map((program, index) => {
       const Icon = icons[index], illustration = period === "all" && program.total !== null ? illustrativeActivity([program]) : null;
@@ -37,12 +37,10 @@ export function CrossProgramAnalytics({ programs, activity, period = "all" }: { 
   const coverage: Panel = { ...comparison, key: "date-coverage", title: "Reporting-date coverage", kind: "stacked", sourceFields: "Usable recorded dates versus records with no usable date", description: "Source completeness, not program performance or compliance.",
     data: known.length ? { state: "available", source: "synthetic", value: known.map(program => ({ label: program.label, value: program.dated, secondary: program.total! - program.dated })) } : comparison.data };
   const trend = supportedTrend(programs), total = known.reduce((sum, program) => sum + program.total!, 0), dated = known.reduce((sum, program) => sum + program.dated, 0);
-  const registrations = programs.find(program => program.program === "JOB_SEEKERS")?.panels.find(panel => panel.key === "monthly");
   const statusProgram = programs[0], statuses = statusProgram?.panels.find(panel => panel.key === "status");
   return <section aria-label="Cross-program analytics" className="space-y-4">
     <div className="dashboard-overview-grid">{period === "all" ? <IllustrativeActivity programs={programs} /> : <AnalyticsPanel panel={trend} />}<AnalyticsPanel panel={comparison} /></div>
     <div className="dashboard-secondary-grid">
-      {registrations && <AnalyticsPanel panel={{ ...registrations, key: "overview-registrations", title: "Job Seeker Registrations", kind: "bar" }} />}
       {statuses && <AnalyticsPanel panel={{ ...statuses, key: "overview-status", title: `${statusProgram.label} · Recorded status`, kind: "horizontal" }} />}
       {activity}
     </div>
