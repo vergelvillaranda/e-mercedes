@@ -22,6 +22,7 @@ const releaseRoutes = new Set([
   "/", "/login", "/access-denied", "/dashboard", "/search", "/search/query",
   "/reports", "/reports/preview", "/reports/export", "/programs/tupad",
   "/programs/tupad/beneficiaries", "/programs/tupad/applicants",
+  "/programs/tupad/beneficiaries/export", "/programs/tupad/applicants/export",
   "/programs/livelihood", "/programs/tesda", "/job-seekers",
   "/job-referrals", "/cdsp", "/arta",
 ]);

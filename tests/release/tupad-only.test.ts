@@ -40,7 +40,7 @@ const counts=async()=>[
 ];
 
 test("production permits only release routes; hidden GET and action POST paths fail before authentication",async()=>{
-  for(const route of ["/login","/dashboard","/search/query","/reports/export","/programs/tupad/applicants/"])assert.equal(isReleaseRouteEnabled(route),true);
+  for(const route of ["/login","/dashboard","/search/query","/reports/export","/programs/tupad/applicants/","/programs/tupad/applicants/export","/programs/tupad/beneficiaries/export"])assert.equal(isReleaseRouteEnabled(route),true);
   for(const route of ["/programs/livelihood","/programs/tesda","/job-seekers","/job-referrals","/cdsp","/arta"])assert.equal(isReleaseRouteEnabled(route),true);
   for(const route of ["/calendar","/profile","/profile/preview","/design-system","/dashboard/lmi","/programs/spes","/programs/ofw","/gip","/administration/users","/administration/users/review","/administration/settings","/administration/audit-logs","/programs/tupad/unapproved"]){
     assert.equal(isReleaseRouteEnabled(route),false);

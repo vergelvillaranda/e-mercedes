@@ -10,6 +10,7 @@ test("release exposes approved demo modules while GIP remains behind its product
   try {
     Object.assign(process.env,{NODE_ENV:"development"});process.env.APP_DATABASE_SCHEMA="app_staging";process.env.SPES_STAGING_ENABLED="true";process.env.VERCEL_ENV="development";
     assert.equal(isSpesStagingEnabled(),true);assert.equal(isReleaseRouteEnabled("/programs/spes/applicants"),true);assert.equal(isReleasePermissionEnabled("spes.create"),true);
+    for(const path of ["/programs/tupad/applicants/export","/programs/tupad/beneficiaries/export"])assert.equal(isReleaseRouteEnabled(path),true);
     for(const path of ["/programs/ofw","/calendar","/administration/users"])assert.equal(isReleaseRouteEnabled(path),false);
     for(const path of ["/programs/livelihood","/programs/tesda","/job-seekers","/job-referrals","/cdsp","/arta"])assert.equal(isReleaseRouteEnabled(path),true);
     for(const [permission,program] of [["livelihood.view","LIVELIHOOD"],["tesda.create","TESDA"],["job_seekers.update","JOB_SEEKERS"],["job_referrals.view","JOB_REFERRALS"],["cdsp.create","CDSP"],["arta.view","ARTA"]] as const){
