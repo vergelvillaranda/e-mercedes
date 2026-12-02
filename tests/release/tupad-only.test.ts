@@ -41,7 +41,8 @@ const counts=async()=>[
 
 test("production permits only release routes; hidden GET and action POST paths fail before authentication",async()=>{
   for(const route of ["/login","/dashboard","/search/query","/reports/export","/programs/tupad/applicants/"])assert.equal(isReleaseRouteEnabled(route),true);
-  for(const route of ["/calendar","/profile","/profile/preview","/design-system","/dashboard/lmi","/programs/spes","/programs/ofw","/programs/tesda","/programs/livelihood","/job-seekers","/job-referrals","/cdsp","/gip","/arta","/administration/users","/administration/users/review","/administration/settings","/administration/audit-logs","/programs/tupad/unapproved"]){
+  for(const route of ["/programs/livelihood","/programs/tesda","/job-seekers","/job-referrals","/cdsp","/arta"])assert.equal(isReleaseRouteEnabled(route),true);
+  for(const route of ["/calendar","/profile","/profile/preview","/design-system","/dashboard/lmi","/programs/spes","/programs/ofw","/gip","/administration/users","/administration/users/review","/administration/settings","/administration/audit-logs","/programs/tupad/unapproved"]){
     assert.equal(isReleaseRouteEnabled(route),false);
     for(const method of ["GET","POST"]){const response=await proxy(new NextRequest("https://release.example.invalid"+route,{method}));assert.equal(response.status,404);assert.match(response.headers.get("Cache-Control")??"",/private, no-store/);assert.match(await response.text(),/unavailable/);}
   }
@@ -52,7 +53,7 @@ test("release availability intersects real grants and does not grant TUPAD acces
   const role={...original.role,isSystem:true,description:"Test fixture",createdAt:date,updatedAt:date};
   const profile={...original.profile,positionId:null,lastLoginAt:null,createdAt:date,updatedAt:date};
   const active=resolveContext(profile.id,profile,role,original.permissions,original.programs);
-  assert.ok(active.permissions.every(p=>p.startsWith("tupad.")||["dashboard.view","search.use","reports.view","reports.generate","reports.export"].includes(p)));
+  assert.ok(active.permissions.every(p=>p.startsWith("tupad.")||["livelihood.","tesda.","job_seekers.","job_referrals.","cdsp.","arta."].some(prefix=>p.startsWith(prefix))||["dashboard.view","search.use","reports.view","reports.generate","reports.export"].includes(p)));
   assert.deepEqual(active.programs,["TUPAD"]);assert.equal(hasPermission(active,"users.create"),false);assert.equal(hasPermission(active,"spes.view"),false);
   const viewerRole={...role,key:"VIEWER",name:"Viewer"};
   const viewer=resolveContext(profile.id,profile,viewerRole,["dashboard.view","search.use","tupad.view"],[]);

@@ -1,4 +1,4 @@
-import type { PermissionKey } from "@/db/catalog";
+import type { PermissionKey, ProgramKey } from "@/db/catalog";
 
 // Operational modules remain database-backed; GIP may expose an authenticated setup notice only.
 export function isTupadOnlyRelease() {
@@ -22,7 +22,15 @@ const releaseRoutes = new Set([
   "/", "/login", "/access-denied", "/dashboard", "/search", "/search/query",
   "/reports", "/reports/preview", "/reports/export", "/programs/tupad",
   "/programs/tupad/beneficiaries", "/programs/tupad/applicants",
+  "/programs/livelihood", "/programs/tesda", "/job-seekers",
+  "/job-referrals", "/cdsp", "/arta",
 ]);
+const demoProgramPermissionPrefixes = [
+  "livelihood.", "tesda.", "job_seekers.", "job_referrals.", "cdsp.", "arta.",
+];
+const demoProgramKeys: readonly ProgramKey[] = [
+  "LIVELIHOOD", "TESDA", "JOB_SEEKERS", "JOB_REFERRALS", "CDSP", "ARTA",
+];
 
 export function isGipNavigationEnabled(environment:Record<string,string|undefined>=process.env){return environment.GIP_NAVIGATION_ENABLED==='true';}
 
@@ -38,12 +46,21 @@ export function isReleaseRouteEnabled(pathname: string) {
   return !isTupadOnlyRelease() || releaseRoutes.has(pathname.replace(/\/+$/, "") || "/");
 }
 
+export function isReleaseProgramEnabled(program: ProgramKey) {
+  return !isTupadOnlyRelease() || program === "TUPAD" ||
+    demoProgramKeys.includes(program) ||
+    (program === "JOB_FAIRS" && isJobFairsEnabled()) ||
+    (program === "SPES" && isSpesStagingEnabled()) ||
+    (program === "GIP" && isGipNavigationEnabled());
+}
+
 export function isReleasePermissionEnabled(permission: PermissionKey) {
   // Navigation visibility is not authorization for records, exports or mutations.
   if(permission.startsWith('gip.'))return permission==='gip.view'&&isGipNavigationEnabled();
   if(permission.startsWith('ofw.'))return process.env.OFW_REGISTRY_ENABLED==='true';
   if(permission==="calendar.view"||permission==="calendar.manage")return isDashboardCalendarEnabled();
   if(permission.startsWith('job_fairs.'))return isJobFairsEnabled();
+  if(demoProgramPermissionPrefixes.some((prefix)=>permission.startsWith(prefix)))return true;
   if (isSpesStagingEnabled() && permission.startsWith("spes.")) return true;
   return !isTupadOnlyRelease() || permission.startsWith("tupad.") ||
     ["dashboard.view", "search.use", "reports.view", "reports.generate", "reports.export"].includes(permission);
