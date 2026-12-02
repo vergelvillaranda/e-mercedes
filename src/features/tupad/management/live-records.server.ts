@@ -13,7 +13,7 @@ import { createTupadReadRepository, getTupadDetailAccess } from "./read-reposito
 import { tupadListQuery, tupadDetailQuery } from "./read-model";
 import { TupadPersistenceError } from "../persistence/errors";
 import type { TupadTransaction } from "../persistence/repository";
-import type { TupadCategory } from "./model";
+import type { ManagedRecord, TupadCategory } from "./model";
 import { getTupadRuntimeDatabase } from "./runtime.server";
 
 let reader: ReturnType<typeof drizzle<typeof foundation>> | undefined;
@@ -58,6 +58,21 @@ export async function loadTupadDirectory(input: unknown) {
   });
 }
 export type TupadDirectoryPage = Awaited<ReturnType<typeof loadTupadDirectory>>;
+
+export async function exportTupadDirectory(input: unknown, signal?: AbortSignal) {
+  const query = tupadListQuery.parse(input);
+  return withTupadRead(async tx => {
+    const repository = createTupadReadRepository(tx);
+    const records: ManagedRecord[] = [];
+    for (let page = 1; ; page++) {
+      if (signal?.aborted) throw new Error("EXPORT_CANCELLED");
+      const result = await repository.list({ ...query, page, pageSize: 50 });
+      if (result.total > 20_000) throw new Error("EXPORT_LIMIT");
+      records.push(...result.rows.map(managedRecordFromHostedRow));
+      if (result.rows.length < 50) return records;
+    }
+  });
+}
 
 export async function loadTupadDetail(input: unknown) {
   const query = tupadDetailQuery.parse(input);
