@@ -5,7 +5,7 @@ import { requireCdspActionOrigin } from "./action-origin";
 import { getCdspActionDatabase } from "./action-runtime";
 import { createCdspPersistenceService } from "./service";
 import { createApplicationSchema, recordActionSchema, updateApplicationSchema } from "./validation";
-import { sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
+import { getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
 
 type Mutation = "create" | "update" | "archive" | "restore";
 async function execute(mode: Mutation, input: unknown): Promise<CdspPersistenceResult<{ id: string; version: number }>> {
@@ -21,7 +21,19 @@ async function execute(mode: Mutation, input: unknown): Promise<CdspPersistenceR
       : await service.restore(parsed.data);
     if (!result.ok) return { ok: false, error: result.error };
     return { ok: true, data: { id: result.data.id, version: result.data.version } };
-  } catch (error) { return { ok: false, error: sanitizeCdspFailure(error) }; }
+  } catch (error) {
+    const failure = sanitizeCdspFailure(error);
+    const sqlState = getCdspSqlState(error);
+    if (failure === "unavailable" || sqlState) {
+      console.error(JSON.stringify({
+        event: "cdsp_action_failure",
+        operation: mode,
+        failure,
+        ...(sqlState ? { sqlState } : {}),
+      }));
+    }
+    return { ok: false, error: failure };
+  }
 }
 export async function createCdspApplication(input: unknown) { return execute("create", input); }
 export async function editCdspApplication(input: unknown) { return execute("update", input); }

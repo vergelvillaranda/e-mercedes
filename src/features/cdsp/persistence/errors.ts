@@ -24,3 +24,15 @@ export function sanitizeCdspFailure(error: unknown): CdspPersistenceFailure {
   } catch { /* Even malformed diagnostics fail closed. */ }
   return "unavailable";
 }
+
+export function getCdspSqlState(error: unknown): string | undefined {
+  const seen = new Set<object>();
+  let current = error;
+  for (let depth = 0; depth < 8 && current && typeof current === "object" && !seen.has(current); depth++) {
+    seen.add(current);
+    const value = current as { code?: unknown; cause?: unknown };
+    if (typeof value.code === "string" && /^[0-9A-Z]{5}$/.test(value.code)) return value.code;
+    current = value.cause;
+  }
+  return undefined;
+}

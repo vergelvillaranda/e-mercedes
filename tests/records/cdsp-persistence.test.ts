@@ -7,7 +7,7 @@ import { CDSP_SCHEDULE_FIELDS, CDSP_SCHEDULE_FORM_SCHEMA, cdspScheduleFormDefaul
 import { cdspActivities } from "../../src/features/cdsp/persistence/schema";
 import { createApplicationSchema, updateApplicationSchema, recordActionSchema, listSchema, applicationValues } from "../../src/features/cdsp/persistence/validation";
 import { CDSP_RUNTIME_COLUMNS } from "../../src/features/cdsp/persistence/privileges";
-import { CdspPersistenceError, sanitizeCdspFailure } from "../../src/features/cdsp/persistence/errors";
+import { CdspPersistenceError, getCdspSqlState, sanitizeCdspFailure } from "../../src/features/cdsp/persistence/errors";
 import { DEFAULT_ROLE_PERMISSIONS } from "../../src/db/catalog";
 import { AccessError } from "../../src/lib/auth/policy";
 
@@ -93,6 +93,11 @@ test("export and restore grants follow the program role defaults", () => {
 for (const [code, expected] of [["23505", "duplicate"], ["40001", "conflict"], ["40P01", "conflict"], ["23514", "validation"], ["22P02", "validation"], ["22001", "validation"], ["42501", "unavailable"], ["P0001", "unavailable"]]) {
   test(`CDSP diagnostic sanitization: ${code}`, () => assert.equal(sanitizeCdspFailure({ message: "PRIVATE_CANARY", query: "PRIVATE_QUERY", cause: { code, detail: "PRIVATE_DATA" } }), expected));
 }
+
+test("CDSP SQLSTATE diagnostics expose only a standard code", () => {
+  assert.equal(getCdspSqlState({ message: "PRIVATE_CANARY", cause: { code: "42501", detail: "PRIVATE_DATA" } }), "42501");
+  assert.equal(getCdspSqlState({ code: "PRIVATE_DATA" }), undefined);
+});
 
 test("candidate migration remains outside the foundation journal and seeds the 2026 PDF rows", () => {
   const sql = readFileSync("src/features/cdsp/persistence/migrations/0000_cdsp_proposal.sql", "utf8");

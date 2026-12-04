@@ -11,7 +11,7 @@ import {
   applicationValues, createApplicationSchema, listSchema, recordActionSchema,
   recordIdSchema, updateApplicationSchema,
 } from "./validation";
-import { CdspPersistenceError, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
+import { CdspPersistenceError, getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
 
 export function createCdspPersistenceService(dependencies: { db: Database; getVerifiedUser: () => Promise<AuthenticatedUser> }) {
   async function authorized<T>(
@@ -35,7 +35,17 @@ export function createCdspPersistenceService(dependencies: { db: Database; getVe
       }, { isolationLevel: "repeatable read" });
       return { ok: true, data };
     } catch (error) {
-      return { ok: false, error: sanitizeCdspFailure(error) };
+      const failure = sanitizeCdspFailure(error);
+      const sqlState = getCdspSqlState(error);
+      if (failure === "unavailable" || sqlState) {
+        console.error(JSON.stringify({
+          event: "cdsp_persistence_failure",
+          operation,
+          failure,
+          ...(sqlState ? { sqlState } : {}),
+        }));
+      }
+      return { ok: false, error: failure };
     }
   }
 
