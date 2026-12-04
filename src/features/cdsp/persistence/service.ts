@@ -11,7 +11,7 @@ import {
   applicationValues, createApplicationSchema, listSchema, recordActionSchema,
   recordIdSchema, updateApplicationSchema,
 } from "./validation";
-import { CdspPersistenceError, getCdspDiagnosticFields, getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
+import { CdspPersistenceError, getCdspDiagnosticFields, getCdspPermissionTarget, getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
 
 export function createCdspPersistenceService(dependencies: { db: Database; getVerifiedUser: () => Promise<AuthenticatedUser> }) {
   type SetStage = (stage: string) => void;
@@ -52,6 +52,7 @@ export function createCdspPersistenceService(dependencies: { db: Database; getVe
           stage,
           failure,
           ...getCdspDiagnosticFields(error),
+          ...getCdspPermissionTarget(error),
           ...(sqlState ? { sqlState } : {}),
         }));
       }

@@ -5,7 +5,7 @@ import { requireCdspActionOrigin } from "./action-origin";
 import { getCdspActionDatabase } from "./action-runtime";
 import { createCdspPersistenceService } from "./service";
 import { createApplicationSchema, recordActionSchema, updateApplicationSchema } from "./validation";
-import { getCdspDiagnosticFields, getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
+import { getCdspDiagnosticFields, getCdspPermissionTarget, getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
 
 type Mutation = "create" | "update" | "archive" | "restore";
 async function execute(mode: Mutation, input: unknown): Promise<CdspPersistenceResult<{ id: string; version: number }>> {
@@ -30,6 +30,7 @@ async function execute(mode: Mutation, input: unknown): Promise<CdspPersistenceR
         operation: mode,
         failure,
         ...getCdspDiagnosticFields(error),
+        ...getCdspPermissionTarget(error),
         ...(sqlState ? { sqlState } : {}),
       }));
     }

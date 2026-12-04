@@ -60,3 +60,25 @@ export function getCdspDiagnosticFields(error: unknown): Record<string, string> 
   }
   return fields;
 }
+
+export function getCdspPermissionTarget(error: unknown): Record<string, string> {
+  const seen = new Set<object>();
+  let current = error;
+  for (let depth = 0; depth < 8 && current && typeof current === "object" && !seen.has(current); depth++) {
+    seen.add(current);
+    const value = current as { message?: unknown; cause?: unknown };
+    if (typeof value.message === "string") {
+      const match = /^permission denied for (schema|table|relation|sequence|column|function|type)(?:\s+(.+))?$/i.exec(value.message);
+      if (match) {
+        const target = match[2]?.replaceAll('"', "");
+        const fields = { permissionKind: match[1].toLowerCase() };
+        if (target && /^[A-Za-z_][A-Za-z0-9_]{0,62}(?:\.[A-Za-z_][A-Za-z0-9_]{0,62})?$/.test(target)) {
+          return { ...fields, permissionObject: target };
+        }
+        return fields;
+      }
+    }
+    current = value.cause;
+  }
+  return {};
+}

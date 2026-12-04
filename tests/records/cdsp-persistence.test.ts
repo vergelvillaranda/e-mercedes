@@ -7,7 +7,7 @@ import { CDSP_SCHEDULE_FIELDS, CDSP_SCHEDULE_FORM_SCHEMA, cdspScheduleFormDefaul
 import { cdspActivities } from "../../src/features/cdsp/persistence/schema";
 import { createApplicationSchema, updateApplicationSchema, recordActionSchema, listSchema, applicationValues } from "../../src/features/cdsp/persistence/validation";
 import { CDSP_RUNTIME_COLUMNS } from "../../src/features/cdsp/persistence/privileges";
-import { CdspPersistenceError, getCdspDiagnosticFields, getCdspSqlState, sanitizeCdspFailure } from "../../src/features/cdsp/persistence/errors";
+import { CdspPersistenceError, getCdspDiagnosticFields, getCdspPermissionTarget, getCdspSqlState, sanitizeCdspFailure } from "../../src/features/cdsp/persistence/errors";
 import { DEFAULT_ROLE_PERMISSIONS } from "../../src/db/catalog";
 import { AccessError } from "../../src/lib/auth/policy";
 
@@ -104,6 +104,16 @@ test("CDSP diagnostic fields allowlist database identifiers and omit raw details
     table_name: "cdsp_activities", column_name: "created_by", detail: "PRIVATE_DATA",
   }), { table: "cdsp_activities", column: "created_by" });
   assert.deepEqual(getCdspDiagnosticFields({ table_name: "PRIVATE DATA" }), {});
+});
+
+test("CDSP permission target logs only allowlisted object identifiers", () => {
+  assert.deepEqual(getCdspPermissionTarget({ message: 'permission denied for table "app"."profiles"' }), {
+    permissionKind: "table", permissionObject: "app.profiles",
+  });
+  assert.deepEqual(getCdspPermissionTarget({ message: "permission denied for table PRIVATE DATA" }), {
+    permissionKind: "table",
+  });
+  assert.deepEqual(getCdspPermissionTarget({ message: "PRIVATE_DATA" }), {});
 });
 
 test("candidate migration remains outside the foundation journal and seeds the 2026 PDF rows", () => {
