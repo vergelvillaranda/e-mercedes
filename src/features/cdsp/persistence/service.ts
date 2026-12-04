@@ -14,24 +14,32 @@ import {
 import { CdspPersistenceError, getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
 
 export function createCdspPersistenceService(dependencies: { db: Database; getVerifiedUser: () => Promise<AuthenticatedUser> }) {
+  type SetStage = (stage: string) => void;
   async function authorized<T>(
     operation: PermissionKey,
-    run: (tx: CdspTransaction, actor: string) => Promise<T>,
+    run: (tx: CdspTransaction, actor: string, setStage: SetStage) => Promise<T>,
   ): Promise<CdspPersistenceResult<T>> {
+    let stage = "identity";
     try {
       const user = await dependencies.getVerifiedUser();
       if (!z.uuid().safeParse(user?.id).success) throw new CdspPersistenceError("denied");
       const data = await dependencies.db.transaction(async tx => {
+        stage = "profile_lock";
         const [profile] = await tx.select().from(profiles).where(eq(profiles.id, user.id)).for("share");
+        stage = "role_lookup";
         const [role] = profile ? await tx.select().from(roles).where(eq(roles.id, profile.roleId)) : [];
+        stage = "permission_lookup";
         const grants = role ? await tx.select({ key: permissions.key }).from(rolePermissions)
           .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id)).where(eq(rolePermissions.roleId, role.id)) : [];
+        stage = "assignment_lookup";
         const programs = await tx.select({ key: userProgramAssignments.programKey }).from(userProgramAssignments)
           .where(eq(userProgramAssignments.userId, user.id));
         const context = resolveContext(user.id, profile ?? null, role ?? null, grants.map(grant => grant.key), programs.map(program => program.key));
+        stage = "authorization";
         assertProgramAccess(context, "CDSP", "cdsp.view");
         assertProgramAccess(context, "CDSP", operation);
-        return run(tx, user.id);
+        stage = "mutation";
+        return run(tx, user.id, nextStage => { stage = nextStage; });
       }, { isolationLevel: "repeatable read" });
       return { ok: true, data };
     } catch (error) {
@@ -41,6 +49,7 @@ export function createCdspPersistenceService(dependencies: { db: Database; getVe
         console.error(JSON.stringify({
           event: "cdsp_persistence_failure",
           operation,
+          stage,
           failure,
           ...(sqlState ? { sqlState } : {}),
         }));
@@ -68,16 +77,21 @@ export function createCdspPersistenceService(dependencies: { db: Database; getVe
 
   return {
     createApplication(input: unknown) {
-      return authorized("cdsp.create", async (tx, actor) => {
+      return authorized("cdsp.create", async (tx, actor, setStage) => {
+        setStage("input_validation");
         const data = parse(createApplicationSchema, input);
         const repository = createCdspRepository(tx);
+        setStage("record_number");
+        const recordNumber = await repository.nextRecordNumber();
+        setStage("activity_insert");
         const record = await repository.insert({
           submissionId: data.submissionId,
-          recordNumber: await repository.nextRecordNumber(),
+          recordNumber,
           ...applicationValues(data.values),
           createdBy: actor,
           updatedBy: actor,
         });
+        setStage("audit_insert");
         await audit(tx, actor, "CREATE", record.id, { version: record.version });
         return record;
       });
