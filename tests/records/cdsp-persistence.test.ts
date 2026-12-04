@@ -7,7 +7,7 @@ import { CDSP_SCHEDULE_FIELDS, CDSP_SCHEDULE_FORM_SCHEMA, cdspScheduleFormDefaul
 import { cdspActivities } from "../../src/features/cdsp/persistence/schema";
 import { createApplicationSchema, updateApplicationSchema, recordActionSchema, listSchema, applicationValues } from "../../src/features/cdsp/persistence/validation";
 import { CDSP_RUNTIME_COLUMNS } from "../../src/features/cdsp/persistence/privileges";
-import { CdspPersistenceError, getCdspSqlState, sanitizeCdspFailure } from "../../src/features/cdsp/persistence/errors";
+import { CdspPersistenceError, getCdspDiagnosticFields, getCdspSqlState, sanitizeCdspFailure } from "../../src/features/cdsp/persistence/errors";
 import { DEFAULT_ROLE_PERMISSIONS } from "../../src/db/catalog";
 import { AccessError } from "../../src/lib/auth/policy";
 
@@ -97,6 +97,13 @@ for (const [code, expected] of [["23505", "duplicate"], ["40001", "conflict"], [
 test("CDSP SQLSTATE diagnostics expose only a standard code", () => {
   assert.equal(getCdspSqlState({ message: "PRIVATE_CANARY", cause: { code: "42501", detail: "PRIVATE_DATA" } }), "42501");
   assert.equal(getCdspSqlState({ code: "PRIVATE_DATA" }), undefined);
+});
+
+test("CDSP diagnostic fields allowlist database identifiers and omit raw details", () => {
+  assert.deepEqual(getCdspDiagnosticFields({
+    table_name: "cdsp_activities", column_name: "created_by", detail: "PRIVATE_DATA",
+  }), { table: "cdsp_activities", column: "created_by" });
+  assert.deepEqual(getCdspDiagnosticFields({ table_name: "PRIVATE DATA" }), {});
 });
 
 test("candidate migration remains outside the foundation journal and seeds the 2026 PDF rows", () => {

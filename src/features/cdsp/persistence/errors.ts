@@ -36,3 +36,27 @@ export function getCdspSqlState(error: unknown): string | undefined {
   }
   return undefined;
 }
+
+export function getCdspDiagnosticFields(error: unknown): Record<string, string> {
+  const seen = new Set<object>();
+  const fields: Record<string, string> = {};
+  let current = error;
+  for (let depth = 0; depth < 8 && current && typeof current === "object" && !seen.has(current); depth++) {
+    seen.add(current);
+    const value = current as Record<string, unknown> & { cause?: unknown };
+    for (const [source, target] of [
+      ["schema_name", "schema"],
+      ["table_name", "table"],
+      ["column_name", "column"],
+      ["constraint_name", "constraint"],
+      ["routine", "routine"],
+    ] as const) {
+      const field = value[source];
+      if (!(target in fields) && typeof field === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(field)) {
+        fields[target] = field;
+      }
+    }
+    current = value.cause;
+  }
+  return fields;
+}
