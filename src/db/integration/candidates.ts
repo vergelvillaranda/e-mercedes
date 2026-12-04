@@ -21,7 +21,7 @@ export const CANDIDATES = [
   {module:"tesda",table:"tesda_applications",enum:"tesda_status",dependsOn:[],columns:TESDA_RUNTIME_COLUMNS,hash:"41637d2504c075bf5b98a1eb5e38d0429f7614566401f00c1e9aa31fd88e2ed3"},
   {module:"job-seekers",table:"job_seekers",enum:"job_seekers_status",dependsOn:[],columns:JOB_SEEKERS_RUNTIME_COLUMNS,hash:"29df35d5518d8f1b59691f518fcc4241f7228950cba37cc5005ab0442b8a1c29"},
   {module:"job-referrals",table:"job_referrals",enum:"job_referrals_status",dependsOn:["job-seekers"],columns:JOB_REFERRALS_RUNTIME_COLUMNS,hash:"d9d3e0d400ca665656d1958edfc9a416f9fb12131aae61773769caebba711ce2"},
-  {module:"cdsp",table:"cdsp_activities",enum:"cdsp_status",dependsOn:[],columns:CDSP_RUNTIME_COLUMNS,hash:"6d2078dbb5d31128050ff0df440d3f4c1efb044409419c5416db2b41573b803a"},
+  {module:"cdsp",table:"cdsp_activities",enum:null,dependsOn:[],columns:CDSP_RUNTIME_COLUMNS,hash:"9cebf964404a7ac98e357d72d3018ad22f41b8542b5a649de40bf0697cba4306"},
   {module:"gip",table:"gip_internships",enum:"gip_status",dependsOn:[],columns:GIP_RUNTIME_COLUMNS,hash:"d93d132cba4a7acf509256866c1ed6bb74d896c2aded2f565f6f93f2bd29c104"},
   {module:"arta",table:"arta_records",enum:"arta_status",dependsOn:[],columns:ARTA_RUNTIME_COLUMNS,hash:"75fd478dcd74a2d99a86087ccf73724fc63cb7761caecbe43faef0ab8e8b6483"},
 ] as const;

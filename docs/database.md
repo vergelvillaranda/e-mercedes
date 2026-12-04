@@ -168,6 +168,9 @@ storage. No credentials are checked in. Needed now:
 - `DATABASE_MIGRATION_URL`: separate administrative direct/session-pooler URL
   for migration/seed/Studio; no fallback to the runtime URL. Confirm the target
   project/environment and take an appropriate backup before running writes.
+- `CDSP_DATABASE_URL`: dedicated restricted CDSP runtime URL. It never falls
+  back to `DATABASE_URL` or migration credentials; configure it only after the
+  reviewed CDSP candidate schema and exact grants are applied and verified.
 - `DATABASE_SSL_CA`: optional PEM CA from Supabase if Node's trust store does
   not trust its certificate. Keep TLS verification enabled. Percent-encode
   credentials in URLs. Only `sslmode` is supported as a URL query parameter;
@@ -237,8 +240,19 @@ privileges is the interim boundary, not an assertion that the app is secure.
 Audit all seven tables and future business tables with Prompts 05–06. Decide
 how verified JWT identity reaches DB queries; owner/BYPASSRLS connections do
 not magically enforce JWT-based policies. Provision least-privilege runtime
-DB credentials (no DDL/migration privileges, no audit UPDATE/DELETE/TRUNCATE)
+DB credentials (no persistent database/schema CREATE or migration privileges,
+no audit UPDATE/DELETE/TRUNCATE)
 and review RLS, actor integrity, grants and program scope before adding data.
+
+The CDSP schedule candidate remains outside the foundation journal. Its applied
+module, source file and SHA-256 are recorded in
+`drizzle.__candidate_migrations` in the same serialized transaction as the
+schema/data changes. Keep `epeso_cdsp_runtime` NOLOGIN until its exact grants
+pass the runtime catalog gate; enable login and configure
+`CDSP_DATABASE_URL` separately. The gate permits PostgreSQL's inherited,
+session-local TEMP capability, but still rejects persistent CREATE privileges
+and checks functions/objects only in schemas the role can use. Do not repair
+this by changing global PUBLIC grants.
 
 Future migrations creating tables/functions must explicitly revoke unwanted
 privileges. Schema-local default revokes cannot override globally inherited

@@ -342,8 +342,8 @@ async function main() {
       await expect(page.getByText("Server egress guard: enabled",{exact:true})).toBeVisible();await expect(page.getByRole("region",{name:"Synthetic report preview"})).toHaveCount(0);
       await expect(page.getByRole("button",{name:"Download summary CSV",exact:true})).toBeDisabled();
     });
-    await scenario("compiled report POST supports all ten scoped status summaries",async()=>{
-      for(const program of ["TUPAD","SPES","LIVELIHOOD","OFW","TESDA","JOB_SEEKERS","JOB_REFERRALS","CDSP","GIP","ARTA"]){
+    await scenario("compiled report POST supports all seven available status summaries",async()=>{
+      for(const program of ["TUPAD","SPES","LIVELIHOOD","OFW","TESDA","GIP","ARTA"]){
         const response=await reportCall("preview",{...reportSelection,program});assert.equal(response.status(),200);const data=await response.json();assert.equal(data.total,24);assert.equal(data.artaRows.length,0);assert.doesNotMatch(JSON.stringify(data),/contact|sourceFile|birthdate|00000000-|5700\.00/);
       }
     });

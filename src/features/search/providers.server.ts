@@ -7,7 +7,6 @@ import { SPES_DEMO_RECORDS } from "@/features/spes/demo-data.server";
 import { LIVELIHOOD_DEMO_RECORDS } from "@/features/livelihood/demo-data.server";
 import { OFW_DEMO_RECORDS } from "@/features/ofw/demo-data.server";
 import { TESDA_DEMO_RECORDS } from "@/features/tesda/demo-data.server";
-import { CDSP_DEMO_RECORDS } from "@/features/cdsp/demo-data.server";
 import { GIP_DEMO_RECORDS } from "@/features/gip/demo-data.server";
 import { ARTA_DEMO_RECORDS } from "@/features/arta/demo-data.server";
 import { SEARCH_MODULES, normalizeSearchQuery, type SearchModule } from "./model";
@@ -43,7 +42,6 @@ export const SYNTHETIC_SEARCH_PROVIDERS: readonly SearchProvider[] = [
   adapter(moduleFor("LIVELIHOOD"), LIVELIHOOD_DEMO_RECORDS, r => ({ title:r.applicantName, fields:[r.projectType,r.dateFiled], status:r.status })),
   adapter(moduleFor("OFW"), OFW_DEMO_RECORDS, r => ({ title:r.applicantName, fields:[r.destinationCountry,r.recruitmentAgency], status:r.status })),
   adapter(moduleFor("TESDA"), TESDA_DEMO_RECORDS, r => ({ title:r.traineeName, fields:[r.course,r.trainingProvider,r.schedule], status:r.status })),
-  adapter(moduleFor("CDSP"), CDSP_DEMO_RECORDS, r => ({ title:r.beneficiaryGroup, fields:[r.activity,r.activityDate], status:r.status })),
   adapter(moduleFor("GIP"), GIP_DEMO_RECORDS, r => ({ title:r.internName, fields:[r.assignedOffice,r.startDate], status:r.status })),
   adapter(moduleFor("ARTA"), ARTA_DEMO_RECORDS, r => ({ title:r.serviceTransaction, fields:[r.reportingMonth], status:r.status })),
 ];

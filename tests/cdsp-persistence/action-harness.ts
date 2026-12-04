@@ -11,7 +11,7 @@ import { createCdspPersistenceService } from "../../src/features/cdsp/persistenc
 import { getCdspActionDatabase } from "../../src/features/cdsp/persistence/action-runtime";
 
 type Actions = typeof import("../../src/features/cdsp/persistence/actions");
-type Service = Pick<ReturnType<typeof createCdspPersistenceService>, "createApplication" | "updateApplication">;
+type Service = Pick<ReturnType<typeof createCdspPersistenceService>, "createApplication" | "updateApplication" | "archive" | "restore">;
 export function cdspActionHarness(options: {
   user: () => Promise<{ id: string }>; headers?: Headers; database?: () => Promise<Database>;
   factory?: (dependencies: Parameters<typeof createCdspPersistenceService>[0]) => Service;

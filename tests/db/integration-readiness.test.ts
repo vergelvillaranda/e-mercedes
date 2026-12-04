@@ -27,7 +27,7 @@ const env={DATABASE_URL:"postgresql://runtime.synthetic:synthetic-only@pooler.ex
 const approval={database:"sp_fixture_0123456789",role:"sp_runtime_0123456789"};
 export function safeCatalog():RuntimeCatalogSnapshot {
   const rights=runtimeRights(["spes"]);
-  return {safeRole:true,noMemberships:true,noOwnership:true,noDdl:true,noOtherDatabaseDdl:true,noSchemaCreate:true,appUsage:true,noPrivateUsage:true,noUserFunctions:true,noSequences:true,privateApiBoundary:true,
+  return {safeRole:true,noMemberships:true,noOwnership:true,noDatabaseCreate:true,noOtherDatabaseCreate:true,noSchemaCreate:true,appUsage:true,noPrivateUsage:true,noAccessibleUserFunctions:true,noSequences:true,privateApiBoundary:true,
     tableWide:Object.keys(rights).map(table=>({schema:"app",table,allowed:false})),
     columns:Object.entries(rights).flatMap(([table,matrix])=>[...new Set(Object.values(matrix).flat())].flatMap(column=>["SELECT","INSERT","UPDATE","REFERENCES"].map(privilege=>({schema:"app",table,column,privilege,allowed:(matrix[privilege.toLowerCase() as "select"]??[]).includes(column),grantable:false}))))};
 }
@@ -52,7 +52,9 @@ for(const [index,item] of CANDIDATES.entries())test(`${item.module} schema prese
   assert.equal(config.columns.find(column=>column.name==="id")?.getSQLType(),"uuid");assert.ok(config.columns.find(column=>column.name==="id")?.primary);
   assert.ok(config.columns.some(column=>column.name==="version"));assert.ok(config.indexes.length>=2);assert.ok(config.foreignKeys.length>=2);
   for(const key of ["created_by","updated_by"]){const fk=config.foreignKeys.find(foreign=>foreign.reference().columns.some(column=>column.name===key));assert.ok(fk);assert.equal(getTableConfig(fk.reference().foreignTable).name,"profiles");}
-  const columns=config.columns.map(column=>column.name);assert.deepEqual([...item.columns.insert].sort(),[...columns].sort());
+  const columns=config.columns.map(column=>column.name);
+  if(item.module==="cdsp")assert.ok(item.columns.insert.every(column=>columns.includes(column)));
+  else assert.deepEqual([...item.columns.insert].sort(),[...columns].sort());
   assert.ok(config.uniqueConstraints.some(unique=>unique.columns.some(column=>column.name==="submission_id")));
   for(const column of config.columns){if(column.getSQLType()==="numeric")assert.equal(column.dataType,"string");if(column.getSQLType()==="date")assert.equal(column.dataType,"string");}
 });
@@ -83,7 +85,7 @@ test("provider readiness validates public key type and independent Auth project 
   for(const changes of [{NEXT_PUBLIC_SUPABASE_URL:"https://other.example.invalid"},{NEXT_PUBLIC_SUPABASE_URL:"https://auth.example.invalid/auth/v1"},{NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"sb_secret_synthetic_only_12345678901234567890"},{UNEXPECTED_ADMIN_KEY:"sb_secret_synthetic_only_12345678901234567890"}])
     assert.throws(()=>preparedProviderConfiguration({...publicEnv,...changes},target,"https://auth.example.invalid"),{message:"INTEGRATION_RUNTIME_NOT_READY"});
 });
-for(const flag of ["safeRole","noMemberships","noOwnership","noDdl","noOtherDatabaseDdl","noSchemaCreate","appUsage","noPrivateUsage","noUserFunctions","noSequences","privateApiBoundary"] as const)
+for(const flag of ["safeRole","noMemberships","noOwnership","noDatabaseCreate","noOtherDatabaseCreate","noSchemaCreate","appUsage","noPrivateUsage","noAccessibleUserFunctions","noSequences","privateApiBoundary"] as const)
   test(`catalog gate fails closed on ${flag}, including inherited/PUBLIC capabilities`,()=>{const snapshot=safeCatalog();snapshot[flag]=false;assert.throws(()=>assertRuntimeCatalog(snapshot,["spes"]),IntegrationReadinessError);});
 test("catalog gate refuses missing required columns, grant options, broad rights and unrelated table access",()=>{
   const missing=safeCatalog();missing.columns=[];assert.throws(()=>assertRuntimeCatalog(missing,["spes"]),IntegrationReadinessError);
@@ -101,7 +103,11 @@ test("wrong-target client is rejected without opening a socket or falling back t
   }finally{await client.end();}
 });
 test("production action bindings, active schema and migration configuration remain unbound",()=>{
-  for(const item of CANDIDATES){const source=readFileSync(`src/features/${item.module}/persistence/action-runtime.ts`,"utf8").replace(/\/\*[\s\S]*?\*\//g,"");assert.match(source,/throw new \w+PersistenceError\("unavailable"\)/);assert.doesNotMatch(source,/process\.env|getDatabase\(|createDatabaseConnection\(/);}
+  for(const item of CANDIDATES){
+    const source=readFileSync(`src/features/${item.module}/persistence/action-runtime.ts`,"utf8").replace(/\/\*[\s\S]*?\*\//g,"");
+    if(item.module==="cdsp"){assert.match(source,/process\.env\.CDSP_DATABASE_URL/);assert.doesNotMatch(source,/DATABASE_MIGRATION_URL|getDatabase\(|createDatabaseConnection\(/);}
+    else {assert.match(source,/throw new \w+PersistenceError\("unavailable"\)/);assert.doesNotMatch(source,/process\.env|getDatabase\(|createDatabaseConnection\(/);}
+  }
   const schema=readFileSync("src/db/schema/index.ts","utf8");assert.doesNotMatch(schema,/features\/|integration/);
   const source=readFileSync("src/db/integration/spes-binding.ts","utf8");assert.doesNotMatch(source,/process\.env|createDatabaseConnection|getDatabase\(|auth\.admin|console\./);
   assert.ok(source.indexOf("await verifyIsolatedRuntime")<source.indexOf("db:drizzle"));

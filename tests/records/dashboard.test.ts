@@ -63,8 +63,8 @@ test("cross-program data never reaches aggregate, category or activity DTOs", ()
 test("synthetic trends use actual dated fixtures; category counts include undated records", () => {
   const data = getDashboardSnapshot(dashboardContext(), "demonstration", "2026-01");
   assert.ok(data.trends.state === "available" && data.categories.state === "available" && data.activity.state === "available");
-  assert.equal(data.trends.source, "synthetic"); assert.deepEqual(data.trends.value, [{ month: "2026-01", applications: 20 }]);
-  assert.equal(data.categories.value.reduce((sum, point) => sum + point.applications, 0), 76);
+  assert.equal(data.trends.source, "synthetic"); assert.deepEqual(data.trends.value, [{ month: "2026-01", applications: 17 }]);
+  assert.equal(data.categories.value.reduce((sum, point) => sum + point.applications, 0), 72);
   assert.equal(data.categories.value.find(x => x.program === "ARTA")!.applications, 7);
   assert.deepEqual([...data.activity.value].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)), data.activity.value);
 });

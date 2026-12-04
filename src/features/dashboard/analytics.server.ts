@@ -7,7 +7,6 @@ import { SPES_DEMO_RECORDS } from "@/features/spes/demo-data.server";
 import { LIVELIHOOD_DEMO_RECORDS } from "@/features/livelihood/demo-data.server";
 import { OFW_DEMO_RECORDS } from "@/features/ofw/demo-data.server";
 import { TESDA_DEMO_RECORDS } from "@/features/tesda/demo-data.server";
-import { CDSP_DEMO_RECORDS } from "@/features/cdsp/demo-data.server";
 import { GIP_DEMO_RECORDS } from "@/features/gip/demo-data.server";
 import { ARTA_DEMO_RECORDS } from "@/features/arta/demo-data.server";
 import { DASHBOARD_SAMPLE_COUNTS, analyticsMonth, countGroups, decimalMinor, minorDecimal, type AnalyticsPanel, type AnalyticsPoint, type AnalyticsSnapshot, type ProgramAnalytics } from "./analytics-model";
@@ -33,7 +32,6 @@ const SOURCES: readonly Source[] = [
   source("LIVELIHOOD", "application records", ["Project type"], () => LIVELIHOOD_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.dateFiled, groups: [r.projectType], amount: r.assistanceAmount })), { dateBasis: "Date Filed", money: "Recorded assistance amount" }),
   source("OFW", "assistance records", ["Destination country", "Recruitment agency"], () => OFW_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: null, groups: [r.destinationCountry, r.recruitmentAgency] }))),
   source("TESDA", "training records", ["Course", "Training provider"], () => TESDA_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: null, groups: [r.course, r.trainingProvider] }))),
-  source("CDSP", "activity records", ["Activity"], () => CDSP_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.activityDate, groups: [r.activity], amount: r.budget })), { dateBasis: "Date", money: "Recorded budget" }),
   source("GIP", "internship records", ["Assigned office"], () => GIP_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.startDate, groups: [r.assignedOffice], amount: r.monthlyAllowance })), { dateBasis: "Start Date", money: "Recorded monthly allowance" }),
   source("ARTA", "transaction records", ["Service/transaction"], () => ARTA_DEMO_RECORDS.map(r => ({ demonstration: r.demonstration, status: r.status, date: r.reportingMonth, groups: [r.serviceTransaction], target: r.targetProcessingDays, actual: r.actualDays })), { dateBasis: "Reporting Month" }),
 ];

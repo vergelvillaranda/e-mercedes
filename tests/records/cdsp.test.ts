@@ -163,10 +163,17 @@ test("budget never approves an activity or disburses funds; group names remain u
   assert.equal(store.getSnapshot().length, 5);
   for (const extra of [{ disbursed: true }, { approvedBy: randomUUID() }, { eligibilityVerified: true }, { beneficiaryType: "PERSON" }]) assert.equal(CDSP_FORM_SCHEMA.safeParse({ ...valid(), ...extra }).success, false);
 });
-test("CDSP leaf guard precedes serialization and the demo surface has no network/storage/write endpoint", () => {
+test("CDSP live route guards records and never falls back to fictional demo rows", () => {
   const page = readFileSync("src/app/(workspace)/cdsp/page.tsx", "utf8");
   assert.match(page, /await requirePageAccess\("\/cdsp"\)/);
-  assert.ok(page.indexOf("await requirePageAccess") < page.indexOf("return <CdspWorkspace"));
+  assert.ok(page.indexOf("await requirePageAccess") < page.indexOf("return <CdspScheduleWorkspace"));
+  assert.match(page, /createCdspPersistenceService/);
+  assert.doesNotMatch(page, /CDSP_DEMO_RECORDS|CdspWorkspace/);
+  const liveWorkspace = readFileSync("src/features/cdsp/cdsp-schedule-workspace.tsx", "utf8");
+  assert.match(liveWorkspace, /archiveCdspActivity/);
+  assert.match(liveWorkspace, /restoreCdspActivity/);
+  assert.match(liveWorkspace, /DirectoryExport/);
+  assert.doesNotMatch(liveWorkspace, /CDSP_DEMO_RECORDS/);
   for (const file of readdirSync("src/features/cdsp", { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name)) {
     const source = readFileSync(`src/features/cdsp/${file}`, "utf8");
     assert.doesNotMatch(source, /\bfetch\s*\(|\b(?:localStorage|sessionStorage|indexedDB)\b|["']use server["']|from ["'](?:postgres|@\/db\/connection|@\/lib\/supabase)|features\/tupad/);

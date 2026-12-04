@@ -8,3 +8,4 @@ export function readApplicationNamespace(environment: Record<string, string | un
 }
 export const applicationNamespace = readApplicationNamespace(process.env);
 export const tupadRuntimeRole = applicationNamespace === "app_staging" ? "epeso_tupad_staging_runtime" : "epeso_tupad_runtime";
+export const cdspRuntimeRole = applicationNamespace === "app_staging" ? "epeso_cdsp_staging_runtime" : "epeso_cdsp_runtime";

@@ -3,17 +3,18 @@ import type postgres from "postgres";
 import { runtimeRights, type CandidateModule } from "./candidates";
 import { IntegrationReadinessError } from "./configuration";
 
+/** TEMP is session-local; catalog checks block persistent CREATE privileges. */
 export type RuntimeCatalogSnapshot = {
-  safeRole:boolean; noMemberships:boolean; noOwnership:boolean; noDdl:boolean;
-  noOtherDatabaseDdl:boolean; noSchemaCreate:boolean; appUsage:boolean; noPrivateUsage:boolean;
-  noUserFunctions:boolean; noSequences:boolean; privateApiBoundary:boolean;
+  safeRole:boolean; noMemberships:boolean; noOwnership:boolean; noDatabaseCreate:boolean;
+  noOtherDatabaseCreate:boolean; noSchemaCreate:boolean; appUsage:boolean; noPrivateUsage:boolean;
+  noAccessibleUserFunctions:boolean; noSequences:boolean; privateApiBoundary:boolean;
   columns:{schema:string;table:string;column:string;privilege:string;allowed:boolean;grantable:boolean}[];
   tableWide:{schema:string;table:string;allowed:boolean}[];
 };
 export function assertRuntimeCatalog(snapshot:RuntimeCatalogSnapshot,modules:readonly CandidateModule[]) {
   const rights=runtimeRights(modules);
   for(const [key,value] of Object.entries(snapshot))if(!["columns","tableWide"].includes(key)&&value!==true)throw new IntegrationReadinessError("privileges");
-  const flags=["safeRole","noMemberships","noOwnership","noDdl","noOtherDatabaseDdl","noSchemaCreate","appUsage","noPrivateUsage","noUserFunctions","noSequences","privateApiBoundary"] as const;
+  const flags=["safeRole","noMemberships","noOwnership","noDatabaseCreate","noOtherDatabaseCreate","noSchemaCreate","appUsage","noPrivateUsage","noAccessibleUserFunctions","noSequences","privateApiBoundary"] as const;
   if(flags.some(key=>snapshot[key]!==true)||!Array.isArray(snapshot.columns)||!Array.isArray(snapshot.tableWide))throw new IntegrationReadinessError("privileges");
   const seen=new Set<string>();
   for(const column of snapshot.columns){
@@ -47,21 +48,21 @@ export async function verifyIsolatedRuntime(client:postgres.Sql,approval:Isolate
         EXISTS(SELECT 1 FROM pg_roles WHERE rolname=current_user AND rolcanlogin AND NOT(rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit)) AS "safeRole",
         NOT EXISTS(SELECT 1 FROM pg_auth_members WHERE member=(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS "noMemberships",
         NOT EXISTS(SELECT 1 FROM pg_shdepend WHERE refclassid='pg_authid'::regclass AND refobjid=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND deptype='o') AS "noOwnership",
-        NOT has_database_privilege(current_database(),'CREATE,TEMP') AS "noDdl",
-        NOT EXISTS(SELECT 1 FROM pg_database WHERE datallowconn AND datname<>current_database() AND has_database_privilege(oid,'CONNECT') AND has_database_privilege(oid,'CREATE,TEMP')) AS "noOtherDatabaseDdl",
-        NOT EXISTS(SELECT 1 FROM pg_namespace WHERE has_schema_privilege(oid,'CREATE')) AS "noSchemaCreate",
+        NOT has_database_privilege(current_database(),'CREATE') AS "noDatabaseCreate",
+        NOT EXISTS(SELECT 1 FROM pg_database WHERE datallowconn AND datname<>current_database() AND has_database_privilege(oid,'CONNECT') AND has_database_privilege(oid,'CREATE')) AS "noOtherDatabaseCreate",
+        NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname<>'information_schema' AND has_schema_privilege(oid,'CREATE')) AS "noSchemaCreate",
         has_schema_privilege('app','USAGE') AS "appUsage",
         NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname IN ('auth','drizzle') AND has_schema_privilege(oid,'USAGE')) AS "noPrivateUsage",
-        NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND has_function_privilege(p.oid,'EXECUTE')) AS "noUserFunctions",
-        NOT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND CASE WHEN c.relkind='S' THEN has_sequence_privilege(c.oid,'USAGE,SELECT,UPDATE') ELSE false END) AS "noSequences",
+        NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND has_schema_privilege(n.oid,'USAGE') AND has_function_privilege(p.oid,'EXECUTE')) AS "noAccessibleUserFunctions",
+        NOT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND has_schema_privilege(n.oid,'USAGE') AND CASE WHEN c.relkind='S' THEN has_sequence_privilege(c.oid,'USAGE,SELECT,UPDATE') ELSE false END) AS "noSequences",
         NOT EXISTS(SELECT 1 FROM pg_roles r WHERE r.rolname IN ('anon','authenticated','service_role','authenticator') AND has_schema_privilege(r.oid,'app','USAGE')) AS "privateApiBoundary"`;
       const columns=await tx<RuntimeCatalogSnapshot["columns"]>`SELECT n.nspname AS schema,c.relname AS "table",a.attname AS "column",p.name AS privilege,
         has_column_privilege(c.oid,a.attnum,p.name) AS allowed,has_column_privilege(c.oid,a.attnum,p.name||' WITH GRANT OPTION') AS grantable
         FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid
         CROSS JOIN (VALUES ('SELECT'),('INSERT'),('UPDATE'),('REFERENCES')) p(name)
-        WHERE c.relkind IN ('r','p','v','m','f') AND a.attnum>0 AND NOT a.attisdropped AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema'`;
+        WHERE c.relkind IN ('r','p','v','m','f') AND a.attnum>0 AND NOT a.attisdropped AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND has_schema_privilege(n.oid,'USAGE')`;
       const tableWide=await tx<RuntimeCatalogSnapshot["tableWide"]>`SELECT n.nspname AS schema,c.relname AS "table",has_table_privilege(c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') AS allowed
-        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p','v','m','f') AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema'`;
+        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p','v','m','f') AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND has_schema_privilege(n.oid,'USAGE')`;
       assertRuntimeCatalog({...flags,columns,tableWide},modules);
     });
   }catch(error){throw error instanceof IntegrationReadinessError?error:new IntegrationReadinessError("unavailable");}

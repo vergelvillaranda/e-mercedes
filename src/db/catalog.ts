@@ -91,6 +91,8 @@ export const PERMISSION_KEYS = [
   "cdsp.create",
   "cdsp.update",
   "cdsp.archive",
+  "cdsp.restore",
+  "cdsp.export",
   "gip.view",
   "gip.create",
   "gip.update",

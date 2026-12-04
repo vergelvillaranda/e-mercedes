@@ -23,7 +23,7 @@ const releaseRoutes = new Set([
   "/reports", "/reports/preview", "/reports/export", "/programs/tupad",
   "/programs/tupad/beneficiaries", "/programs/tupad/applicants",
   "/programs/tupad/beneficiaries/export", "/programs/tupad/applicants/export",
-  "/programs/livelihood", "/programs/tesda", "/cdsp", "/arta",
+  "/programs/livelihood", "/programs/tesda", "/cdsp", "/cdsp/export", "/arta",
 ]);
 const demoProgramPermissionPrefixes = [
   "livelihood.", "tesda.", "cdsp.", "arta.",

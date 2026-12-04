@@ -8,7 +8,7 @@ import { IntegrationReadinessError } from "../../src/db/integration/configuratio
 const approval={database:"sp_fixture_0123456789",role:"sp_runtime_0123456789"};
 function fixture(options:{identity?:Record<string,unknown>;unsafe?:boolean;throwQuery?:boolean}={}){
   let begins=0,queries=0;
-  const rights=runtimeRights(["spes"]),flags={safeRole:true,noMemberships:true,noOwnership:true,noDdl:true,noOtherDatabaseDdl:true,noSchemaCreate:true,appUsage:true,noPrivateUsage:true,noUserFunctions:true,noSequences:true,privateApiBoundary:true};
+  const rights=runtimeRights(["spes"]),flags={safeRole:true,noMemberships:true,noOwnership:true,noDatabaseCreate:true,noOtherDatabaseCreate:true,noSchemaCreate:true,appUsage:true,noPrivateUsage:true,noAccessibleUserFunctions:true,noSequences:true,privateApiBoundary:true};
   const columns:RuntimeCatalogSnapshot["columns"]=Object.entries(rights).flatMap(([table,matrix])=>[...new Set(Object.values(matrix).flat())].flatMap(column=>["SELECT","INSERT","UPDATE","REFERENCES"].map(privilege=>({schema:"app",table,column,privilege,allowed:(matrix[privilege.toLowerCase() as "select"]??[]).includes(column),grantable:false}))));
   const client={options:{path:"/tmp/e-peso-lp-socket.H50yECIx/s/.s.PGSQL.5432",database:approval.database,user:approval.role,prepare:false},
     begin:async(mode:string,run:(tx:unknown)=>Promise<unknown>)=>{
@@ -23,10 +23,15 @@ function fixture(options:{identity?:Record<string,unknown>;unsafe?:boolean;throw
           // A WHERE predicate alone cannot prevent PostgreSQL from evaluating
           // the sequence-only function on ordinary tables (SQLSTATE 42809).
           assert.match(sql,/CASE WHEN c\.relkind='S' THEN has_sequence_privilege\(c\.oid,'USAGE,SELECT,UPDATE'\) ELSE false END/);
+          assert.match(sql,/has_database_privilege\(current_database\(\),'CREATE'\)/);
+          assert.doesNotMatch(sql,/CREATE,TEMP/);
+          assert.match(sql,/nspname !~ '\^pg_'/);
+          assert.match(sql,/has_schema_privilege\(n\.oid,'USAGE'\) AND has_function_privilege/);
+          assert.match(sql,/has_schema_privilege\(n\.oid,'USAGE'\) AND CASE WHEN c\.relkind='S'/);
           return [{...flags,safeRole:!options.unsafe}];
         }
-        if(sql.includes("has_column_privilege"))return columns;
-        if(sql.includes("has_table_privilege"))return Object.keys(rights).map(table=>({schema:"app",table,allowed:false}));
+        if(sql.includes("has_column_privilege")){assert.match(sql,/has_schema_privilege\(n\.oid,'USAGE'\)/);return columns;}
+        if(sql.includes("has_table_privilege")){assert.match(sql,/has_schema_privilege\(n\.oid,'USAGE'\)/);return Object.keys(rights).map(table=>({schema:"app",table,allowed:false}));}
         throw new Error("UNRECOGNIZED_MOCK_CATALOG_QUERY");
       });
     }};

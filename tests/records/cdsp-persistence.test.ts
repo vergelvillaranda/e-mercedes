@@ -1,64 +1,125 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getTableConfig } from "drizzle-orm/pg-core";
-import { cdspFormDefaults } from "../../src/features/cdsp/form-validation";
-import { cdspActivities, cdspStatus } from "../../src/features/cdsp/persistence/schema";
-import { CDSP_PERSISTENCE_FIELD_MODEL, createApplicationSchema, updateApplicationSchema, listSchema, applicationValues } from "../../src/features/cdsp/persistence/validation";
+import { CDSP_SCHEDULE_FIELDS, CDSP_SCHEDULE_FORM_SCHEMA, cdspScheduleFormDefaults } from "../../src/features/cdsp/schedule-form-validation";
+import { cdspActivities } from "../../src/features/cdsp/persistence/schema";
+import { createApplicationSchema, updateApplicationSchema, recordActionSchema, listSchema, applicationValues } from "../../src/features/cdsp/persistence/validation";
 import { CDSP_RUNTIME_COLUMNS } from "../../src/features/cdsp/persistence/privileges";
 import { CdspPersistenceError, sanitizeCdspFailure } from "../../src/features/cdsp/persistence/errors";
+import { DEFAULT_ROLE_PERMISSIONS } from "../../src/db/catalog";
 import { AccessError } from "../../src/lib/auth/policy";
 
-const values = () => ({ ...cdspFormDefaults(), beneficiaryGroup: "Fictional Beneficiary" });
-test("CDSP persistence inventory preserves five provisional fields without extra business rules", () => {
-  assert.equal(CDSP_PERSISTENCE_FIELD_MODEL.length, 5);
-  for (const field of CDSP_PERSISTENCE_FIELD_MODEL) assert.equal(field.ownerApproval, "required before live activation");
-  assert.deepEqual(CDSP_PERSISTENCE_FIELD_MODEL.filter(f => f.requiredness === "provisionally required").map(f => f.field), ["beneficiaryGroup", "status"]);
-  const config = getTableConfig(cdspActivities);
-  assert.equal(config.schema, "app"); assert.equal(config.name, "cdsp_activities");
-  assert.equal(cdspActivities.budget.getSQLType(), "numeric");
-  assert.deepEqual(cdspStatus.enumValues, ["Proposed", "Approved", "Ongoing", "Completed"]);
-  assert.deepEqual(config.uniqueConstraints.map(c => c.columns.map(col => col.name)), [["submission_id"]]);
-  assert.equal(cdspActivities.beneficiaryGroup.isUnique, false);
-  assert.equal(config.foreignKeys.length, 2); assert.equal(config.indexes.length, 2);
+const valid = () => ({ activityDate: "2026-02-11", school: "San Roque National High School", participants: "Grade 10" });
+
+test("CDSP form matches the source table and preserves unspecified participants", () => {
+  assert.deepEqual(CDSP_SCHEDULE_FIELDS.map(field => field.name), ["activityDate", "school", "participants"]);
+  assert.deepEqual(CDSP_SCHEDULE_FIELDS.filter(field => field.required).map(field => field.name), ["activityDate", "school"]);
+  assert.equal(CDSP_SCHEDULE_FORM_SCHEMA.parse(valid()).school, "San Roque National High School");
+  assert.deepEqual(applicationValues(CDSP_SCHEDULE_FORM_SCHEMA.parse({ ...valid(), participants: "" })), {
+    activityDate: "2026-02-11", school: "San Roque National High School", participants: null,
+  });
+  assert.equal(cdspScheduleFormDefaults({ id: randomUUID(), recordNumber: 1, version: 1, ...valid(), participants: null }).participants, "");
 });
-test("create/edit validation retains exact strings, null optional fields and strict envelopes", () => {
-  const parsed = createApplicationSchema.parse({ submissionId: randomUUID(), values: { ...values(), budget: "999999999999.99" } });
-  assert.equal(applicationValues(parsed.values).budget, "999999999999.99");
-  assert.deepEqual(applicationValues(values()), { beneficiaryGroup: "Fictional Beneficiary", activity: null, activityDate: null, budget: null, status: "Proposed" });
-  for (const forged of [{ createdBy: randomUUID() }, { actorId: randomUUID() }, { role: "SUPER_ADMIN" }, { version: 10 }, { sourceFile: "forged" }]) {
-    assert.equal(createApplicationSchema.safeParse({ ...parsed, ...forged }).success, false);
-    assert.equal(createApplicationSchema.safeParse({ ...parsed, values: { ...values(), ...forged } }).success, false);
+
+test("schedule date and text validation reject malformed or extra fields", () => {
+  for (const activityDate of ["2026-02-29", "2024-02-30", "2026-13-01", "11/02/2026", "2026-02-11T00:00:00Z", "0000-01-01"]) {
+    assert.equal(CDSP_SCHEDULE_FORM_SCHEMA.safeParse({ ...valid(), activityDate }).success, false);
   }
-  for (const expectedVersion of [0, -1, 1.5, 2147483647, "1"]) assert.equal(updateApplicationSchema.safeParse({ id: randomUUID(), expectedVersion, values: values() }).success, false);
-  assert.ok(updateApplicationSchema.safeParse({ id: randomUUID(), expectedVersion: 1, values: values() }).success);
+  for (const data of [
+    { ...valid(), school: " " },
+    { ...valid(), school: "x".repeat(241) },
+    { ...valid(), participants: "x".repeat(121) },
+    { ...valid(), participants: "Grade 10\u0001" },
+    { ...valid(), id: randomUUID() },
+  ]) assert.equal(CDSP_SCHEDULE_FORM_SCHEMA.safeParse(data).success, false);
 });
-test("bounded list contract rejects arbitrary sorting, pagination and hidden fields", () => {
-  assert.deepEqual(listSchema.parse({}), { page: 1, pageSize: 10, search: "", sort: "createdAt", direction: "desc" });
-  for (const input of [{ page: 0 }, { page: 10001 }, { pageSize: 1000 }, { sort: "createdBy" }, { sort: "id; DROP TABLE app.profiles" }, { direction: "asc nulls first" }, { search: "x".repeat(241) }, { status: "Applied" }, { actorId: "forged" }]) assert.equal(listSchema.safeParse(input).success, false);
+
+test("create and edit envelopes only accept user-editable schedule fields", () => {
+  const parsed = createApplicationSchema.parse({ submissionId: randomUUID(), values: valid() });
+  assert.deepEqual(applicationValues(parsed.values), valid());
+  for (const extra of [{ actorId: randomUUID() }, { createdBy: randomUUID() }, { recordNumber: 99 }, { version: 9 }, { permissions: ["cdsp.create"] }]) {
+    assert.equal(createApplicationSchema.safeParse({ ...parsed, ...extra }).success, false);
+    assert.equal(createApplicationSchema.safeParse({ ...parsed, values: { ...valid(), ...extra } }).success, false);
+  }
+  assert.ok(updateApplicationSchema.safeParse({ id: randomUUID(), expectedVersion: 1, values: valid() }).success);
+  for (const expectedVersion of [0, -1, 1.5, 2147483647, "1"]) {
+    assert.equal(updateApplicationSchema.safeParse({ id: randomUUID(), expectedVersion, values: valid() }).success, false);
+  }
 });
+
+test("archive, restore, and bounded list inputs reject forged fields", () => {
+  assert.deepEqual(recordActionSchema.parse({ id: randomUUID(), expectedVersion: 1 }).expectedVersion, 1);
+  assert.equal(recordActionSchema.safeParse({ id: randomUUID(), expectedVersion: 1, actorId: randomUUID() }).success, false);
+  assert.deepEqual(listSchema.parse({}), { page: 1, pageSize: 50, search: "" });
+  for (const input of [{ page: 0 }, { page: 10001 }, { pageSize: 1000 }, { search: "x".repeat(241) }, { sort: "createdBy" }, { status: "Completed" }]) {
+    assert.equal(listSchema.safeParse(input).success, false);
+  }
+});
+
+test("database schema stores schedule data, stable numbering, actors, and recoverable archives", () => {
+  const config = getTableConfig(cdspActivities);
+  assert.equal(config.schema, "app");
+  assert.equal(config.name, "cdsp_activities");
+  assert.deepEqual(config.columns.map(column => column.name), [
+    "id", "submission_id", "record_number", "activity_date", "school", "participants", "version",
+    "created_by", "updated_by", "deleted_at", "deleted_by", "created_at", "updated_at",
+  ]);
+  assert.ok(config.uniqueConstraints.some(constraint => constraint.name === "cdsp_submission_unique"));
+  assert.ok(config.uniqueConstraints.some(constraint => constraint.name === "cdsp_record_number_unique"));
+  assert.equal(config.foreignKeys.length, 3);
+  assert.equal(config.indexes.length, 2);
+  assert.ok(config.checks.some(constraint => constraint.name === "cdsp_deleted_actor_check"));
+});
+
+test("runtime rights are column-scoped and provide no direct DELETE", () => {
+  assert.deepEqual([...CDSP_RUNTIME_COLUMNS.select].sort(), ["activity_date", "deleted_at", "id", "participants", "record_number", "school", "version"].sort());
+  assert.deepEqual([...CDSP_RUNTIME_COLUMNS.insert].sort(), ["activity_date", "created_by", "participants", "record_number", "school", "submission_id", "updated_by"].sort());
+  assert.ok(!("delete" in CDSP_RUNTIME_COLUMNS));
+  assert.deepEqual(CDSP_RUNTIME_COLUMNS.update, ["activity_date", "school", "participants", "updated_by", "deleted_at", "deleted_by"]);
+});
+
+test("export and restore grants follow the program role defaults", () => {
+  for (const role of ["SUPER_ADMIN", "ADMIN"] as const) {
+    assert.ok(DEFAULT_ROLE_PERMISSIONS[role].includes("cdsp.export"));
+    assert.ok(DEFAULT_ROLE_PERMISSIONS[role].includes("cdsp.restore"));
+  }
+  assert.ok(DEFAULT_ROLE_PERMISSIONS.STAFF.includes("cdsp.restore"));
+  assert.ok(!DEFAULT_ROLE_PERMISSIONS.STAFF.includes("cdsp.export"));
+  assert.ok(!DEFAULT_ROLE_PERMISSIONS.ENCODER.includes("cdsp.restore"));
+});
+
 for (const [code, expected] of [["23505", "duplicate"], ["40001", "conflict"], ["40P01", "conflict"], ["23514", "validation"], ["22P02", "validation"], ["22001", "validation"], ["42501", "unavailable"], ["P0001", "unavailable"]]) {
   test(`CDSP diagnostic sanitization: ${code}`, () => assert.equal(sanitizeCdspFailure({ message: "PRIVATE_CANARY", query: "PRIVATE_QUERY", cause: { code, detail: "PRIVATE_DATA" } }), expected));
 }
-test("error categories handle provider failures, cycles, hostile accessors and typed denial", () => {
-  const cyclic: { cause?: unknown } = {}; cyclic.cause = cyclic;
-  for (const error of [cyclic, new Error("TOKEN_PASSWORD_COOKIE"), { get code() { throw new Error("CANARY"); } }]) assert.equal(sanitizeCdspFailure(error), "unavailable");
+
+test("candidate migration remains outside the foundation journal and seeds the 2026 PDF rows", () => {
+  const sql = readFileSync("src/features/cdsp/persistence/migrations/0000_cdsp_proposal.sql", "utf8");
+  const candidates = readFileSync("src/db/integration/candidates.ts", "utf8");
+  const schema = readFileSync("src/db/schema/index.ts", "utf8");
+  const journal = readFileSync("drizzle/meta/_journal.json", "utf8");
+  assert.match(sql, /CANDIDATE ONLY/);
+  assert.match(sql, /2026-02-11/);
+  assert.match(sql, /2026-11-26/);
+  assert.match(sql, /'Colasi Integrated School',NULL/);
+  assert.match(sql, /cdsp\.export/);
+  assert.match(sql, /GRANT UPDATE \(last_login_at\) ON app\.profiles TO epeso_cdsp_runtime/);
+  assert.match(sql, /GRANT UPDATE \(activity_date,school,participants,updated_by,deleted_at,deleted_by\)/);
+  assert.match(sql, /REVOKE ALL ON TABLE app\.cdsp_activities FROM epeso_cdsp_runtime/);
+  assert.doesNotMatch(sql, /GRANT DELETE|TRUNCATE|DROP TABLE/i);
+  assert.doesNotMatch(schema, /features\/cdsp/);
+  assert.doesNotMatch(journal, /cdsp/);
+  assert.match(candidates, /module:"cdsp",table:"cdsp_activities"/);
+  const hash = createHash("sha256").update(sql).digest("hex");
+  assert.match(candidates, new RegExp(`module:"cdsp",table:"cdsp_activities",enum:null,dependsOn:\\[\\],columns:CDSP_RUNTIME_COLUMNS,hash:"${hash}"`));
+});
+
+test("production binding uses only the dedicated CDSP role and never falls back to owner credentials", () => {
+  const source = readFileSync("src/features/cdsp/persistence/action-runtime.ts", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(source, /process\.env\.CDSP_DATABASE_URL/);
+  assert.doesNotMatch(source, /DATABASE_MIGRATION_URL|getDatabase\(|createDatabaseConnection\(/);
+  assert.match(source, /verifyCdspRuntimeRole/);
   assert.equal(sanitizeCdspFailure(new AccessError("disabled")), "denied");
-  assert.equal(sanitizeCdspFailure(new AccessError("unavailable")), "unavailable");
-  assert.equal(sanitizeCdspFailure(new CdspPersistenceError("not_found")), "not_found");
-});
-test("CDSP column grants match generated INSERT projection and deny immutable updates", () => {
-  assert.deepEqual([...CDSP_RUNTIME_COLUMNS.insert].sort(), getTableConfig(cdspActivities).columns.map(c => c.name).sort());
-  assert.equal(CDSP_RUNTIME_COLUMNS.select.length, 8); assert.equal(CDSP_RUNTIME_COLUMNS.update.length, 6);
-  for (const column of ["id", "submission_id", "version", "created_by", "created_at", "updated_at"]) assert.equal((CDSP_RUNTIME_COLUMNS.update as readonly string[]).includes(column), false);
-});
-test("CDSP migration remains inactive and no UI, live binding or raw logging is enabled", () => {
-  for (const file of ["src/db/schema/index.ts", "drizzle/meta/_journal.json"]) assert.doesNotMatch(readFileSync(file, "utf8"), /cdsp/);
-  for (const file of ["src/features/cdsp/cdsp-workspace.tsx", "src/app/(workspace)/cdsp/page.tsx"]) assert.doesNotMatch(readFileSync(file, "utf8"), /persistence|createCdspApplication/);
-  for (const file of ["repository.ts", "service.ts", "action-runtime.ts"]) {
-    const source = readFileSync(`src/features/cdsp/persistence/${file}`, "utf8");
-    assert.match(source, /import "server-only"/);
-    assert.doesNotMatch(source, /getDatabase\(|process\.env|console\.|features\/tupad|["']use server["']/);
-  }
+  assert.equal(sanitizeCdspFailure(new CdspPersistenceError("unavailable")), "unavailable");
 });

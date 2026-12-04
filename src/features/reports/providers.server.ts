@@ -8,7 +8,6 @@ import { SPES_DEMO_RECORDS } from "@/features/spes/demo-data.server";
 import { LIVELIHOOD_DEMO_RECORDS } from "@/features/livelihood/demo-data.server";
 import { OFW_DEMO_RECORDS } from "@/features/ofw/demo-data.server";
 import { TESDA_DEMO_RECORDS } from "@/features/tesda/demo-data.server";
-import { CDSP_DEMO_RECORDS } from "@/features/cdsp/demo-data.server";
 import { GIP_DEMO_RECORDS } from "@/features/gip/demo-data.server";
 import { ARTA_DEMO_RECORDS } from "@/features/arta/demo-data.server";
 import { REPORT_PROGRAMS,type ReportPreview } from "./model";
@@ -31,7 +30,6 @@ export const SYNTHETIC_REPORT_PROVIDERS:readonly ReportProvider[]=[
   adapter("LIVELIHOOD",LIVELIHOOD_DEMO_RECORDS,r=>({status:r.status,period:r.dateFiled})),
   adapter("OFW",OFW_DEMO_RECORDS,r=>({status:r.status,period:null})),
   adapter("TESDA",TESDA_DEMO_RECORDS,r=>({status:r.status,period:null})),
-  adapter("CDSP",CDSP_DEMO_RECORDS,r=>({status:r.status,period:r.activityDate})),
   adapter("GIP",GIP_DEMO_RECORDS,r=>({status:r.status,period:r.startDate})),
   adapter("ARTA",ARTA_DEMO_RECORDS,r=>({status:r.status,period:r.reportingMonth,arta:{serviceTransaction:r.serviceTransaction,
     targetProcessingDays:r.targetProcessingDays,actualDays:r.actualDays,reportingMonth:r.reportingMonth,status:r.status}})),

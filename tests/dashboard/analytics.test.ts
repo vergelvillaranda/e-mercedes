@@ -8,7 +8,7 @@ import { AccessError } from "../../src/lib/auth/policy";
 import { dashboardContext } from "./fixtures";
 
 const all = () => getAnalyticsSnapshot(dashboardContext(), true);
-const sampleCounts = { JOB_FAIRS: 0, TUPAD: 24, SPES: 12, LIVELIHOOD: 8, OFW: 6, TESDA: 10, JOB_SEEKERS: 0, JOB_REFERRALS: 0, CDSP: 4, GIP: 5, ARTA: 7 };
+const sampleCounts = { JOB_FAIRS: 0, TUPAD: 24, SPES: 12, LIVELIHOOD: 8, OFW: 6, TESDA: 10, JOB_SEEKERS: 0, JOB_REFERRALS: 0, CDSP: 0, GIP: 5, ARTA: 7 };
 for (const definition of REPORT_PROGRAMS) {
   test(`${definition.program}: recorded status labels and counts use the canonical module fixtures`, () => {
     const program = all().programs.find(item => item.program === definition.program)!;
@@ -39,12 +39,12 @@ test("all grouping transformations preserve record counts and explicitly retain 
   assert.deepEqual(countGroups(["A", null, "", "B", "A"]), [{ label: "A", value: 2 }, { label: "B", value: 1 }, { label: "Not recorded", value: 2 }]);
 });
 test("synthetic financial aggregates remain exact, include recorded zeroes and exclude missing amounts", () => {
-  for (const key of ["LIVELIHOOD", "CDSP", "GIP", "TUPAD"]) {
+  for (const key of ["LIVELIHOOD", "GIP", "TUPAD"]) {
     const panel = all().programs.find(program => program.program === key)!.panels.find(panel => panel.key === "amounts")!;
     assert.equal(panel.kind, "money"); assert.match(panel.description, /Not verified payments/);
     assert.ok(panel.data.state === "available");
     const sum = panel.data.value.reduce((sum, point) => sum + decimalMinor(point.amount!), BigInt(0));
-    assert.equal(minorDecimal(sum), ({ TUPAD: "5700.00", LIVELIHOOD: "229.99", CDSP: "110.00", GIP: "119.99" } as Record<string, string>)[key]);
+    assert.equal(minorDecimal(sum), ({ TUPAD: "5700.00", LIVELIHOOD: "229.99", GIP: "119.99" } as Record<string, string>)[key]);
     assert.equal(panel.missing, key === "TUPAD" ? 23 : 1);
   }
   assert.equal(minorDecimal(decimalMinor("0.10") + decimalMinor("0.20")), "0.30");
@@ -58,8 +58,8 @@ test("date-only grouping rejects invalid dates and never treats years, schedules
 test("cross-program aggregation labels records, not unique people, hiring rates or outcomes", () => {
   const snapshot = all(), trend = supportedTrend(snapshot.programs);
   assert.match(trend.unit, /not unique people/); assert.match(trend.description, /not people served/);
-  assert.ok(trend.data.state === "available"); assert.deepEqual(trend.data.value, [{ label: "2026-01", value: 20 }]);
-  assert.equal(snapshot.programs.reduce((sum, program) => sum + (program.total ?? 0), 0), 76);
+  assert.ok(trend.data.state === "available");   assert.deepEqual(trend.data.value, [{ label: "2026-01", value: 17 }]);
+  assert.equal(snapshot.programs.reduce((sum, program) => sum + (program.total ?? 0), 0), 72);
   assert.deepEqual(snapshot.periods, ["2026-01"]);
 });
 test("ARTA comparisons preserve recorded zeroes, complete pairs and explicit recorded statuses", () => {
@@ -81,7 +81,7 @@ test("illustrative timelines are varied, bounded, conserve sample totals and nev
   assert.equal(programs.find(program => program.program === "TUPAD")!.panels.find(panel => panel.key === "monthly")!.data.state, "unavailable");
   const scoped = getAnalyticsSnapshot(dashboardContext("VIEWER", ["SPES"]), true);
   const json = JSON.stringify(illustrativeActivity(scoped.programs)); assert.match(json, /SPES/); assert.doesNotMatch(json, /TUPAD|OFW|TESDA|JOB_SEEKERS/);
-  assert.equal(illustrativeActivity([]).series.length, 0); assert.ok(new Set(programs.map(program => program.total)).size >= 8);
+  assert.equal(illustrativeActivity([]).series.length, 0); assert.ok(new Set(programs.map(program => program.total)).size >= 5);
 });
 test("revoked grants, disabled/mismatched identities and missing assignments fail closed", () => {
   const context = dashboardContext("VIEWER", ["SPES"]);

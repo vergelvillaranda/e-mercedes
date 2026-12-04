@@ -6,13 +6,12 @@ import { SPES_STATUSES } from "@/features/spes/demo-records";
 import { LIVELIHOOD_STATUSES } from "@/features/livelihood/demo-records";
 import { OFW_STATUSES } from "@/features/ofw/demo-records";
 import { TESDA_STATUSES } from "@/features/tesda/demo-records";
-import { CDSP_STATUSES } from "@/features/cdsp/demo-records";
 import { GIP_STATUSES } from "@/features/gip/demo-records";
 import { ARTA_STATUSES } from "@/features/arta/demo-records";
 
 const statuses = { TUPAD:[...TUPAD_STATUSES,"Pending Review","Not Approved","No recorded status"], SPES:[...SPES_STATUSES,"Not recorded"], LIVELIHOOD:LIVELIHOOD_STATUSES, OFW:[...OFW_STATUSES,"Not recorded"], TESDA:TESDA_STATUSES,
-  CDSP:CDSP_STATUSES, GIP:GIP_STATUSES, ARTA:ARTA_STATUSES };
-const periods = { TUPAD:null,SPES:null,LIVELIHOOD:"Date Filed",OFW:null,TESDA:null,CDSP:"Date",GIP:"Start Date",ARTA:"Reporting Month" };
+  GIP:GIP_STATUSES, ARTA:ARTA_STATUSES };
+const periods = { TUPAD:null,SPES:null,LIVELIHOOD:"Date Filed",OFW:null,TESDA:null,GIP:"Start Date",ARTA:"Reporting Month" };
 export const REPORT_PROGRAMS = SEARCH_MODULES.map(item=>({...item,statuses:statuses[item.program],periodBasis:periods[item.program]}));
 export type ReportProgram = typeof REPORT_PROGRAMS[number];
 export const REPORT_INPUT = z.strictObject({
