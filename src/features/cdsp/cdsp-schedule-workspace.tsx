@@ -78,7 +78,7 @@ export function CdspScheduleWorkspace({
             setFeedback("CDSP schedule record added.");
             router.refresh();
           }
-          return { ok: result.ok };
+          return result.ok ? { ok: true } : { ok: false, reason: result.error };
         }} />
         <DirectoryExport program="CDSP" directory="Schedule" endpoint="/cdsp/export" query={{}} allowed={capabilities.export} label="Export" />
       </div>
