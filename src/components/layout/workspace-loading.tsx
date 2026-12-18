@@ -26,7 +26,7 @@ export function ProgramDirectoryLoading({ program, directory }: {
 
 export function DashboardLoading() {
   return <div data-route-loading="/dashboard" aria-busy="true" className="space-y-5">
-    <PageHeader title="Office Dashboard" description="PESO Mercedes · Loading your authorized office overview."/>
+    <PageHeader title="Office Dashboard" description="PESO Mercedes · Loading your dashboard content."/>
     <Skeleton aria-hidden="true" className="h-28 w-full rounded-2xl"/>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map(key => <CardSkeleton key={key}/>)}</div>
   </div>;
