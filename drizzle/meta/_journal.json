@@ -15,6 +15,13 @@
       "when": 1791209617746,
       "tag": "0001_foundation_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797556989797,
+      "tag": "0002_kind_paibok",
+      "breakpoints": true
     }
   ]
 }

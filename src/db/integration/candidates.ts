@@ -6,7 +6,11 @@ import { OFW_RUNTIME_COLUMNS } from "@/features/ofw/persistence/privileges";
 import { TESDA_RUNTIME_COLUMNS } from "@/features/tesda/persistence/privileges";
 import { JOB_SEEKERS_RUNTIME_COLUMNS } from "@/features/job-seekers/persistence/privileges";
 import { JOB_REFERRALS_RUNTIME_COLUMNS } from "@/features/job-referrals/persistence/privileges";
-import { CDSP_RUNTIME_COLUMNS } from "@/features/cdsp/persistence/privileges";
+import {
+  CDSP_PARTICIPANT_RUNTIME_COLUMNS,
+  CDSP_RUNTIME_COLUMNS,
+  CDSP_SCHOOL_RUNTIME_COLUMNS,
+} from "@/features/cdsp/persistence/privileges";
 import { GIP_RUNTIME_COLUMNS } from "@/features/gip/persistence/privileges";
 import { ARTA_RUNTIME_COLUMNS } from "@/features/arta/persistence/privileges";
 
@@ -36,6 +40,10 @@ export function runtimeRights(modules:readonly CandidateModule[]):Readonly<Recor
   if(!modules.length||new Set(modules).size!==modules.length||modules.some(name=>!CANDIDATES.some(item=>item.module===name)))throw new Error("RUNTIME_SCOPE_INVALID");
   const rights:Record<string,ColumnRights>={...FOUNDATION_RIGHTS};
   for(const candidate of CANDIDATES.filter(item=>modules.includes(item.module)))rights[candidate.table]=candidate.columns;
+  if(modules.includes("cdsp")) {
+    rights.cdsp_schools = CDSP_SCHOOL_RUNTIME_COLUMNS;
+    rights.cdsp_participants = CDSP_PARTICIPANT_RUNTIME_COLUMNS;
+  }
   // Referral UUID validation alone must never grant Job Seekers record reads.
   if(modules.includes("job-referrals")&&!modules.includes("job-seekers"))rights.job_seekers={select:["id"]};
   return rights;

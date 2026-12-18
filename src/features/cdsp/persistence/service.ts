@@ -7,10 +7,20 @@ import type { AuthenticatedUser } from "@/lib/auth/types";
 import { assertProgramAccess, resolveContext } from "@/lib/auth/policy";
 import type { AuditAction, PermissionKey } from "@/db/catalog";
 import { createCdspRepository, type CdspTransaction } from "./repository";
+import { createCdspParticipantRepository } from "./participant-repository";
 import {
   applicationValues, createApplicationSchema, listSchema, recordActionSchema,
   recordIdSchema, updateApplicationSchema,
 } from "./validation";
+import {
+  cdspParticipantActionSchema,
+  cdspParticipantLookupSchema,
+  cdspSchoolIdSchema,
+  createCdspParticipantSchema,
+  createCdspSchoolSchema,
+  listCdspParticipantsSchema,
+  updateCdspParticipantSchema,
+} from "./participant-validation";
 import { CdspPersistenceError, getCdspDiagnosticFields, getCdspPermissionTarget, getCdspSqlState, sanitizeCdspFailure, type CdspPersistenceResult } from "./errors";
 
 export function createCdspPersistenceService(dependencies: { db: Database; getVerifiedUser: () => Promise<AuthenticatedUser> }) {
@@ -66,12 +76,19 @@ export function createCdspPersistenceService(dependencies: { db: Database; getVe
     return result.data;
   }
 
-  async function audit(tx: CdspTransaction, actor: string, action: AuditAction, id: string | null, metadata: Record<string, unknown> = {}) {
+  async function audit(
+    tx: CdspTransaction,
+    actor: string,
+    action: AuditAction,
+    id: string | null,
+    metadata: Record<string, unknown> = {},
+    entityType = "cdsp_activities",
+  ) {
     await tx.insert(auditLogs).values({
       actorKind: "USER",
       actorUserId: actor,
       action,
-      entityType: "cdsp_activities",
+      entityType,
       entityId: id,
       metadata: { source: "cdsp_persistence", ...metadata },
     });
@@ -145,6 +162,142 @@ export function createCdspPersistenceService(dependencies: { db: Database; getVe
         if (rows.length > 20000) throw new CdspPersistenceError("validation");
         await audit(tx, actor, "EXPORT", null, { recordCount: rows.length });
         return rows;
+      });
+    },
+    listSchools() {
+      return authorized("cdsp.view", async (tx) =>
+        createCdspParticipantRepository(tx).listSchools(),
+      );
+    },
+    getSchool(input: unknown) {
+      return authorized("cdsp.view", async (tx) => {
+        const id = parse(cdspSchoolIdSchema, input);
+        const school = await createCdspParticipantRepository(tx).getSchool(id);
+        if (!school) throw new CdspPersistenceError("not_found");
+        return school;
+      });
+    },
+    createSchool(input: unknown) {
+      return authorized("cdsp.create", async (tx, actor) => {
+        const data = parse(createCdspSchoolSchema, input);
+        const school = await createCdspParticipantRepository(tx).insertSchool(data);
+        await audit(tx, actor, "CREATE", school.id, {}, "cdsp_schools");
+        return school;
+      });
+    },
+    listParticipants(input: unknown) {
+      return authorized("cdsp.view", async (tx) => {
+        const data = parse(listCdspParticipantsSchema, input);
+        const repository = createCdspParticipantRepository(tx);
+        if (!(await repository.getSchool(data.schoolId))) {
+          throw new CdspPersistenceError("not_found");
+        }
+        return repository.listParticipants(data);
+      });
+    },
+    getParticipant(input: unknown) {
+      return authorized("cdsp.view", async (tx) => {
+        const data = parse(cdspParticipantLookupSchema, input);
+        const participant = await createCdspParticipantRepository(tx).getParticipant(
+          data.id,
+          data.schoolId,
+        );
+        if (!participant) throw new CdspPersistenceError("not_found");
+        return participant;
+      });
+    },
+    createParticipant(input: unknown) {
+      return authorized("cdsp.create", async (tx, actor) => {
+        const data = parse(createCdspParticipantSchema, input);
+        const repository = createCdspParticipantRepository(tx);
+        if (!(await repository.getSchool(data.schoolId))) {
+          throw new CdspPersistenceError("not_found");
+        }
+        const participant = await repository.insertParticipant({
+          schoolId: data.schoolId,
+          submissionId: data.submissionId,
+          ...data.values,
+          createdBy: actor,
+          updatedBy: actor,
+        });
+        await audit(
+          tx,
+          actor,
+          "CREATE",
+          participant.id,
+          { schoolId: participant.schoolId, version: participant.version },
+          "cdsp_participants",
+        );
+        return participant;
+      });
+    },
+    updateParticipant(input: unknown) {
+      return authorized("cdsp.update", async (tx, actor) => {
+        const data = parse(updateCdspParticipantSchema, input);
+        const participant = await createCdspParticipantRepository(tx).updateParticipant(
+          data.id,
+          data.schoolId,
+          data.expectedVersion,
+          { ...data.values, updatedBy: actor },
+        );
+        if (!participant) throw new CdspPersistenceError("conflict");
+        await audit(
+          tx,
+          actor,
+          "UPDATE",
+          participant.id,
+          { schoolId: participant.schoolId, version: participant.version },
+          "cdsp_participants",
+        );
+        return participant;
+      });
+    },
+    archiveParticipant(input: unknown) {
+      return authorized("cdsp.archive", async (tx, actor) => {
+        const data = parse(cdspParticipantActionSchema, input);
+        const participant = await createCdspParticipantRepository(tx).archiveParticipant(
+          data,
+          actor,
+        );
+        if (!participant) throw new CdspPersistenceError("conflict");
+        await audit(
+          tx,
+          actor,
+          "ARCHIVE",
+          participant.id,
+          { schoolId: participant.schoolId, version: participant.version },
+          "cdsp_participants",
+        );
+        return participant;
+      });
+    },
+    restoreParticipant(input: unknown) {
+      return authorized("cdsp.restore", async (tx, actor) => {
+        const data = parse(cdspParticipantActionSchema, input);
+        const participant = await createCdspParticipantRepository(tx).restoreParticipant(
+          data,
+          actor,
+        );
+        if (!participant) throw new CdspPersistenceError("conflict");
+        await audit(
+          tx,
+          actor,
+          "RESTORE",
+          participant.id,
+          { schoolId: participant.schoolId, version: participant.version },
+          "cdsp_participants",
+        );
+        return participant;
+      });
+    },
+    listDeletedParticipants(input: unknown) {
+      return authorized("cdsp.view", async (tx) => {
+        const schoolId = parse(cdspSchoolIdSchema, input);
+        const repository = createCdspParticipantRepository(tx);
+        if (!(await repository.getSchool(schoolId))) {
+          throw new CdspPersistenceError("not_found");
+        }
+        return repository.listDeletedParticipants(schoolId);
       });
     },
   };

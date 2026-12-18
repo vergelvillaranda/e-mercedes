@@ -25,7 +25,7 @@ export function spesRuntimeProvisioningPlan(root: string, target: RuntimeProvisi
   const rights = runtimeRights(["spes"]);
   const candidate = candidateMigrationPlan(root).find(item => item.module === "spes")!;
   const foundation = readMigrationFiles({ migrationsFolder: path.join(root, "drizzle") });
-  if (foundation.length !== 2) throw new Error("FOUNDATION_MIGRATION_REVIEW_REQUIRED");
+  if (foundation.length !== 3) throw new Error("FOUNDATION_MIGRATION_REVIEW_REQUIRED");
   const history = foundation.map(item => `('${item.hash}',${item.folderMillis}::bigint)`).join(",");
   const targetGuard = `IF current_database() <> '${target.database}' OR current_setting('server_version_num')::int NOT BETWEEN 170000 AND 179999 THEN
     RAISE EXCEPTION 'RUNTIME_TARGET_REVIEW_REQUIRED' USING ERRCODE='42501'; END IF;`;
@@ -56,7 +56,7 @@ DO $preflight$ BEGIN
     RAISE EXCEPTION 'RUNTIME_ROLE_ALREADY_EXISTS' USING ERRCODE='42501'; END IF;
   IF EXISTS ((SELECT hash,created_at::bigint FROM drizzle.__drizzle_migrations EXCEPT VALUES ${history})
     UNION ALL (VALUES ${history} EXCEPT SELECT hash,created_at::bigint FROM drizzle.__drizzle_migrations)) OR
-    (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 2 THEN
+    (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 3 THEN
     RAISE EXCEPTION 'FOUNDATION_HISTORY_REVIEW_REQUIRED' USING ERRCODE='42501'; END IF;
   IF to_regclass('app.spes_applications') IS NULL OR
     (SELECT count(*) FROM pg_trigger WHERE tgrelid='app.audit_logs'::regclass AND NOT tgisinternal AND

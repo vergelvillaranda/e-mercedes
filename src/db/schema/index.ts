@@ -6,3 +6,4 @@ export { positions } from "./positions";
 export { profiles } from "./profiles";
 export { userProgramAssignments } from "./user-program-assignments";
 export { auditLogs } from "./audit-logs";
+export { cdspParticipants, cdspSchools } from "./cdsp-records";

@@ -35,6 +35,10 @@ const demoProgramKeys: readonly ProgramKey[] = [
 export function isGipNavigationEnabled(environment:Record<string,string|undefined>=process.env){return environment.GIP_NAVIGATION_ENABLED==='true';}
 
 export function isReleaseRouteEnabled(pathname: string) {
+  const cdspId = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+  if (new RegExp(`^/cdsp/${cdspId}(?:/participants(?:/new|/${cdspId}(?:/edit)?)?)?$`, "i").test(pathname)) {
+    return true;
+  }
   if(pathname.replace(/\/+$/, '')==='/gip')return isGipNavigationEnabled();
   if(pathname==='/programs/ofw'||pathname==='/programs/ofw/export')return process.env.OFW_REGISTRY_ENABLED==='true';
   if(pathname==='/programs/child-labor'||pathname==='/programs/child-labor/export')return process.env.CHILD_LABOR_ENABLED==='true';
